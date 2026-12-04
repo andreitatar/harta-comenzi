@@ -65,6 +65,7 @@ body.locked>*:not(#gate){visibility:hidden}
 #dsw{position:fixed;right:10px;bottom:100px;z-index:3;display:flex;background:var(--card);border-radius:999px;padding:3px;box-shadow:0 2px 10px rgba(0,0,0,.18);gap:2px}
 #dsw button{width:auto;height:auto;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;box-shadow:none;background:transparent;color:var(--mute);cursor:pointer}
 #dsw button.on{background:var(--ink);color:var(--card)}#dsw button[data-d=todo].on{background:#c0271b;color:#fff}#dsw button[data-d=done].on{background:var(--gb);color:#fff}
+@media (min-width:900px){#sheet{left:10px;right:auto;top:auto;bottom:10px;height:calc(100% - 215px);width:min(560px,44vw);max-width:none;margin:0;border-radius:16px}}
 #setp{position:fixed;z-index:30;left:10px;right:10px;top:70px;max-width:460px;margin:auto;display:flex;flex-direction:column;gap:10px}#setp[hidden]{display:none}
 #setp label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}#setp input,#setp textarea{font:inherit;font-size:14px;padding:9px;border-radius:10px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink);resize:vertical}
 .srow{display:flex;gap:6px;flex-wrap:wrap}.srow button{width:auto;height:auto;padding:9px 14px;font-size:14px;font-weight:600;border-radius:999px;box-shadow:none;background:var(--land);color:var(--ink);cursor:pointer}#ssave{background:var(--ink)!important;color:var(--card)!important}#sout{margin-left:auto;color:#c0271b!important}
@@ -137,14 +138,15 @@ function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class=
 function hide(){info.style.display="none";leg.style.display=""}
 const sheet=document.getElementById("sheet"),listEl=document.getElementById("list"),sumEl=document.getElementById("sum");
 const num=o=>/^\d/.test(o.id)?+o.id:1e9;
+let SAVED=null;function mapShift(on){if(typeof apply!=="function")return;const desk=innerWidth>=900;if(on&&desk){if(!SAVED)SAVED=[k,tx,ty];const L=sheet.getBoundingClientRect().right+10,w=svg.clientWidth-L,h=svg.clientHeight;k=Math.min((w-24)/(B.x1-B.x0),(h-160)/(B.y1-B.y0));tx=L+(w-(B.x1+B.x0)*k)/2;ty=60+(h-(B.y1+B.y0)*k)/2;apply()}else if(!on&&SAVED){[k,tx,ty]=SAVED;SAVED=null;apply()}}
 let curZ=null,curL=[];const SEL=new Set();function openSheet(z,keep){if(z!==curZ||!keep)SEL.clear();const sc=keep?listEl.scrollTop:0;curZ=z;hide();const L=ORDERS.map((o,i)=>[o,i]).filter(e=>e[0].z===z&&vis(e[0])).sort((a,b)=>num(a[0])-num(b[0])||a[1]-b[1]).map(e=>e[0]);
  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.z===z));
  sumEl.textContent=(FILT==="bank"?"Bancă · ":FILT==="cash"?"Cash · ":"")+L.length+" comenzi · "+L.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei · în ordinea intrării";
  curL=L;const IX=new Map();ORDERS.forEach((o,i)=>IX.set(o,i));[...SEL].forEach(o=>{if(L.indexOf(o)<0)SEL.delete(o)});
  listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
- listEl.scrollTop=sc;sheet.classList.add("on");updBulk();leg.style.display="none";
+ listEl.scrollTop=sc;sheet.classList.add("on");updBulk();mapShift(true);leg.style.display="none";
  listEl.querySelectorAll(".row").forEach(r=>r.onclick=e=>{if(e.target.closest(".n"))return;const o=ORDERS[+r.dataset.i];if(o.x==null)return;closeSheet();k=Math.max(k,k0*3);tx=svg.clientWidth/2-o.x*k;ty=svg.clientHeight*0.4-o.y*k;apply();show(groups[o.x+"_"+o.y])})}
-function closeSheet(){curZ=null;sheet.classList.remove("on");leg.style.display=""}
+function closeSheet(){curZ=null;sheet.classList.remove("on");mapShift(false);leg.style.display=""}
 document.getElementById("shx").onclick=closeSheet;
 const ckall=document.getElementById("ckall"),bl=document.getElementById("bl"),bn=document.getElementById("bn"),ba=document.getElementById("ba");let armed=0;
 const ZS=new Set();let zsInit=false;const zks=[...document.querySelectorAll(".zk")];
