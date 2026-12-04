@@ -190,7 +190,7 @@ function curMatrix(){try{const s=getComputedStyle(svg).transform;CURM=s&&s!=="no
 function proj(px,py){const W=svg.clientWidth,H=svg.clientHeight,ox=W*0.5,oy=H*0.55;const q=CURM.transformPoint(new DOMPoint(px-ox,py-oy,0,1));const w=q.w||1;return [ox+q.x/w,oy+q.y/w,1/w]}
 let P3=[];
 function build3d(){p3.textContent="";P3=[];if(!D3&&!LIFT)return;
- Object.values(groups).map(l=>l.filter(o=>!o.s)).filter(l=>l.length).sort((a,b)=>a[0].y-b[0].y).forEach(list=>{const o=list[0];const zc=o.z==="A"?"var(--za)":"var(--zb)",gc=o.z==="A"?"var(--ga)":"var(--gb)",allG=list.every(G),late=list.some(isLate);
+ Object.values(groups).sort((a,b)=>a[0].y-b[0].y).forEach(list=>{const o=list[0];const zc=o.z==="A"?"var(--za)":"var(--zb)",gc=o.z==="A"?"var(--ga)":"var(--gb)",allG=list.every(G),late=list.some(isLate);
   const g=el("g",{class:"p3"},p3);const sh=el("ellipse",{rx:5,ry:2,fill:"rgba(0,0,0,.28)"},g);const ln=el("line",{stroke:zc,"stroke-width":1.4,"stroke-opacity":.75},g);
   const hd=el("g",{style:"cursor:pointer;pointer-events:all"},g);if(late)el("circle",{r:6,fill:zc,class:"pulse"},hd);
   el("circle",{r:16,fill:"transparent"},hd);el("circle",allG?{r:3.5,fill:gc}:{r:6.5,fill:zc,stroke:"var(--card)","stroke-width":1.5},hd);
@@ -211,7 +211,7 @@ function toggle3d(){if(!D3&&MON.size!==1){status("Vederea 3D merge doar cu o sin
  if(D3){TILT=TILT3;set3dTransform();build3d();anim(1)}else{TILT=0;RZ=0;set3dTransform();anim(0)}}
 b3.onclick=toggle3d;
 const _apply=apply;apply=function(){_apply();if(P3.length)place3d()};
-const _draw=drawPins;drawPins=function(){_draw();b3.classList.toggle("dis",MON.size!==1);b3.title=MON.size===1?"Vedere 3D – doar comenzile nelivrate (Shift + trage / două degete = rotește)":"Alege o singură lună pentru vederea 3D";if(D3&&MON.size!==1){toggle3d();return}if(D3)build3d()};
+const _draw=drawPins;drawPins=function(){_draw();b3.classList.toggle("dis",MON.size!==1);b3.title=MON.size===1?"Vedere 3D (Shift + trage / două degete = rotește)":"Alege o singură lună pentru vederea 3D";if(D3&&MON.size!==1){toggle3d();return}if(D3)build3d()};
 
 function pan(dx,dy,e){if(D3&&e&&e.shiftKey){RZ+=dx*0.006;svg.style.transition="none";set3dTransform();place3d();requestAnimationFrame(()=>{svg.style.transition=""});return}
  if(D3){const c=Math.cos(RZ),s=Math.sin(RZ),uy=dy/Math.cos(TILT*Math.PI/180);tx+=dx*c+uy*s;ty+=-dx*s+uy*c}else{tx+=dx;ty+=dy}}
