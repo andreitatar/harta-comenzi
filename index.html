@@ -267,6 +267,7 @@ function parseGrid(doc,fi,fileId){const out=[];const dated=[];
     f:fileId,sid:s.sh.properties.sheetId,st:s.sh.properties.title,r:r,w:w,cc:cC,_addr:addr,_jud:val(r,cJ),_loc:loc,_sk:sk,_fi:fi})}});
  return out}
 function errText(e){const c=e&&e.code,s=e&&e.status;
+ if(c==="scopes")return "Lipsesc permisiunile Google. Apasă „Actualizare” și, în fereastra Google, bifează TOATE căsuțele (Drive și Sheets).";
  if(c==="auth")return "Sesiunea Google a expirat. Apasă „Actualizare” ca să te reconectezi.";
  if(s===403)return "Contul Google nu are acces la unul dintre tabele"+(e.message?" ("+e.message+")":"")+".";
  if(s===404)return "Un tabel sau folderul nu mai există la adresa salvată. Verifică Setările.";
@@ -343,7 +344,8 @@ const SCOPES="https://www.googleapis.com/auth/spreadsheets https://www.googleapi
 const DEF_CFG={folder:"15lOp3gsytkVLPAi1cQN_GzNepzfU6AtQ",extra:["1PLQ96R0xNR3bXU0N6wjGH1KOl-BID4X1Cj3qtNZew7I"]};
 function CFG(){try{const c=JSON.parse(localStorage.getItem("harta-cfg")||"null");if(c&&typeof c==="object")return c}catch(e){}return DEF_CFG}
 function saveCFG(c){try{localStorage.setItem("harta-cfg",JSON.stringify(c))}catch(e){}}
-let TOK=null,TOKEXP=0,WHO="",tokenClient=null,waiting=[];
+let TOK=null,TOKEXP=0,WHO="",tokenClient=null,waiting=[],needConsent=false;
+const NEED=["https://www.googleapis.com/auth/spreadsheets","https://www.googleapis.com/auth/drive.metadata.readonly"];
 try{const t=JSON.parse(sessionStorage.getItem("gtok")||"null");if(t&&t.exp>Date.now()+60000){TOK=t.t;TOKEXP=t.exp;WHO=t.who||""}}catch(e){}
 const tokenValid=()=>!!TOK&&TOKEXP>Date.now()+60000;
 function settle(err){const w=waiting;waiting=[];w.forEach(p=>err?p[1](err):p[0](TOK))}
@@ -351,18 +353,21 @@ function gisReady(){return new Promise((res,rej)=>{let n=0;(function chk(){if(wi
 async function initGis(){await gisReady();if(tokenClient)return;
  tokenClient=google.accounts.oauth2.initTokenClient({client_id:CLIENT_ID,scope:SCOPES,
   callback:async r=>{if(r.error){settle(Object.assign(new Error(r.error_description||r.error),{code:"auth"}));return}
-   TOK=r.access_token;TOKEXP=Date.now()+(+r.expires_in||3600)*1000;
+   if(google.accounts.oauth2.hasGrantedAllScopes&&!google.accounts.oauth2.hasGrantedAllScopes(r,NEED[0],NEED[1])){needConsent=true;settle(Object.assign(new Error("Trebuie bifate TOATE căsuțele de permisiuni Google (Drive și Sheets). Apasă din nou și bifează-le."),{code:"scopes"}));return}
+   needConsent=false;TOK=r.access_token;TOKEXP=Date.now()+(+r.expires_in||3600)*1000;
    try{const u=await fetch("https://www.googleapis.com/oauth2/v3/userinfo",{headers:{Authorization:"Bearer "+TOK}});if(u.ok){const j=await u.json();WHO=j.email||""}}catch(e){}
    try{sessionStorage.setItem("gtok",JSON.stringify({t:TOK,exp:TOKEXP,who:WHO}));localStorage.setItem("harta-who",WHO)}catch(e){}settle(null)},
   error_callback:e=>settle(Object.assign(new Error(e&&e.type==="popup_closed"?"Fereastra Google a fost închisă.":"Login Google blocat sau anulat."),{code:"auth"}))})}
 // interactive = called from a tap, so a Google popup may open
 async function getToken(interactive){if(tokenValid())return TOK;if(!interactive)throw Object.assign(new Error("expired"),{code:"auth"});
  await initGis();return new Promise((res,rej)=>{waiting.push([res,rej]);let hint="";try{hint=localStorage.getItem("harta-who")||""}catch(e){}
-  tokenClient.requestAccessToken({prompt:"",login_hint:hint||undefined})})}
+  tokenClient.requestAccessToken({prompt:needConsent?"consent":"",login_hint:hint||undefined})})}
 async function api(method,url,body,again){const tok=await getToken(false);
  const r=await fetch(url,{method:method,headers:Object.assign({Authorization:"Bearer "+tok},body?{"Content-Type":"application/json"}:{}),body:body?JSON.stringify(body):undefined});
  if(r.status===401&&!again){TOK=null;try{sessionStorage.removeItem("gtok")}catch(e){}throw Object.assign(new Error("expired"),{code:"auth"})}
- if(!r.ok){let m="";try{const j=await r.json();m=j.error&&j.error.message||""}catch(e){}throw Object.assign(new Error(m||("HTTP "+r.status)),{status:r.status})}
+ if(!r.ok){let m="";try{const j=await r.json();m=j.error&&j.error.message||""}catch(e){}
+  if(r.status===403&&/scope/i.test(m)){needConsent=true;TOK=null;try{sessionStorage.removeItem("gtok")}catch(e){}throw Object.assign(new Error("scopes"),{code:"scopes"})}
+  throw Object.assign(new Error(m||("HTTP "+r.status)),{status:r.status})}
  return r.json()}
 function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()=>{})}catch(e){}TOK=null;
  try{sessionStorage.clear();localStorage.removeItem("harta-cache");localStorage.removeItem("harta-who")}catch(e){}location.reload()}
