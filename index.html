@@ -305,17 +305,23 @@ async function markRows(list,val,interactive){list=list.filter(o=>!!o.s!==val&&o
  try{if(interactive)await getToken(true)}catch(e){list.forEach(o=>{o.s=!val});redrawAll();status(errText(e),true);return}
  const byF={};list.forEach(o=>(byF[o.f]=byF[o.f]||[]).push(o));let ok=0,moved=0,err=null;
  for(const f in byF){const L=byF[f];try{
-   const chk=await api("POST","https://sheets.googleapis.com/v4/spreadsheets/"+f+"/values:batchGetByDataFilter",{valueRenderOption:"FORMATTED_VALUE",dataFilters:L.map(o=>({a1Range:q1(o.st)+"!A"+(o.r+1)+":"+colL(o.w)+(o.r+1)}))});
-   const vr=chk.valueRanges||[];const good=[];
-   L.forEach((o,i)=>{const row=(vr[i]&&vr[i].valueRange&&vr[i].valueRange.values&&vr[i].valueRange.values[0])||[];const idc=String(row[0]==null?"":row[0]).trim();
-    const idOk=o.id==="fără ID"?!idc:(idc===o.id||String(Math.round(toNum(idc)))===o.id);
-    if(idOk&&NRM(row[o.cc]||"")===NRM(o.c))good.push(o);else{o.s=!val;moved++}});
+   // read each affected day sheet whole and find the order's row again (rows may have moved since the last refresh)
+   const titles=[...new Set(L.map(o=>o.st))],SV={};
+   for(let i=0;i<titles.length;i+=30){const part=titles.slice(i,i+30);
+    const qs=part.map(t=>"ranges="+encodeURIComponent(q1(t)+"!A1:"+colL(Math.max(...L.filter(o=>o.st===t).map(o=>o.w)))+"2000")).join("&");
+    const chk=await api("GET","https://sheets.googleapis.com/v4/spreadsheets/"+f+"/values:batchGet?valueRenderOption=FORMATTED_VALUE&"+qs);
+    (chk.valueRanges||[]).forEach((vr,j)=>{const m=String(vr.range||"").match(/^'?(.*?)'?!/);let t=m?m[1].replace(/''/g,"'"):null;if(!t||titles.indexOf(t)<0)t=part[j];SV[t]=vr.values||[]})}
+   const good=[],used={};
+   const match=(o,row)=>{if(!row)return false;const idc=String(row[0]==null?"":row[0]).trim();const idOk=o.id==="fără ID"?!idc:(idc===o.id||idc.replace(/\D/g,"")===o.id||String(Math.round(toNum(idc)))===o.id);return idOk&&NRM(row[o.cc]||"")===NRM(o.c)};
+   L.forEach(o=>{const rows=SV[o.st]||[];let r=-1;
+    if(match(o,rows[o.r])&&!used[o.st+"|"+o.r])r=o.r;else{for(let i=1;i<rows.length;i++){if(!used[o.st+"|"+i]&&match(o,rows[i])){r=i;break}}}
+    if(r>=0){used[o.st+"|"+r]=1;o.r=r;good.push(o)}else{o.s=!val;moved++;if(moved<=3)console.warn("negasit",o.st,o.r+1,o.id,o.c,rows[o.r])}});
    if(good.length)await api("POST","https://sheets.googleapis.com/v4/spreadsheets/"+f+":batchUpdate",{requests:good.map(o=>({repeatCell:{range:{sheetId:o.sid,startRowIndex:o.r,endRowIndex:o.r+1,startColumnIndex:0,endColumnIndex:o.w},cell:{userEnteredFormat:val?{backgroundColor:GREEN}:{}},fields:"userEnteredFormat.backgroundColor"}}))});
    good.forEach(o=>{o.g=val?1:0});ok+=good.length}
   catch(e){if(!err){err=e;err.file=FNAME[f]||"un tabel"}L.forEach(o=>{if(!!o.g!==val)o.s=!!o.g})}}
  redrawAll();saveCache();
  if(err)status((err.status===403?"Contul "+(WHO||"Google")+" poate doar vedea tabelul „"+err.file+"”, nu îl poate modifica. Cere drept de Editor pe el (Share → Editor).":errText(err))+(ok?" "+ok+" comenzi au fost totuși salvate.":""),true);
- else if(moved)status(ok+" salvate în tabel. "+moved+" rânduri s-au mutat între timp și nu au fost atinse – apasă Actualizare.",true);
+ else if(moved)status(ok+" salvate în tabel. "+moved+" comenzi nu au mai fost găsite în tabel (șterse sau modificate) și nu au fost atinse – apasă Actualizare.",true);
  else{status((val?"✓ ":"↺ ")+ok+(ok===1?" comandă":" comenzi")+(val?" marcate livrate în tabel":" readuse la nelivrat în tabel"));setTimeout(()=>{if(/în tabel$/.test(st.textContent))st.className=""},4000)}}
 let lastInfo=null;
 function redrawAll(){drawPins();if(curZ)openSheet(curZ,true);if(lastInfo&&info.style.display==="block")show(lastInfo)}
