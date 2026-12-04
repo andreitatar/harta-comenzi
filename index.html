@@ -282,10 +282,10 @@ async function listFiles(){const C=CFG(),files=[];
  (C.extra||[]).forEach(id=>{if(!files.some(f=>f[0]===id))files.push([id,"tabel suplimentar"])});
  if(!files.length)throw new Error("nofiles");return files}
 const FIELDS="sheets(properties(sheetId,title),data(rowData(values(formattedValue,effectiveValue,effectiveFormat/backgroundColor))))";
-let busy=false,lastLoad=0;
+let busy=false,lastLoad=0,FNAME={};
 async function refresh(interactive){if(busy)return;busy=true;rfb.classList.add("busy");status("Se caută tabelele…");
  try{await loadLoc();if(interactive)await getToken(true);
-  const files=await listFiles();const docs=new Array(files.length);let done=0,next=0,failed=null;
+  const files=await listFiles();files.forEach(f=>FNAME[f[0]]=f[1]);const docs=new Array(files.length);let done=0,next=0,failed=null;
   status("Se citesc tabelele… 0/"+files.length);
   async function worker(){while(next<files.length&&!failed){const i=next++;try{docs[i]=await api("GET","https://sheets.googleapis.com/v4/spreadsheets/"+files[i][0]+"?includeGridData=true&fields="+encodeURIComponent(FIELDS));done++;status("Se citesc tabelele… "+done+"/"+files.length)}catch(e){failed=failed||[files[i][1],e]}}}
   await Promise.all([worker(),worker(),worker()]);
@@ -312,9 +312,9 @@ async function markRows(list,val,interactive){list=list.filter(o=>!!o.s!==val&&o
     if(idOk&&NRM(row[o.cc]||"")===NRM(o.c))good.push(o);else{o.s=!val;moved++}});
    if(good.length)await api("POST","https://sheets.googleapis.com/v4/spreadsheets/"+f+":batchUpdate",{requests:good.map(o=>({repeatCell:{range:{sheetId:o.sid,startRowIndex:o.r,endRowIndex:o.r+1,startColumnIndex:0,endColumnIndex:o.w},cell:{userEnteredFormat:val?{backgroundColor:GREEN}:{}},fields:"userEnteredFormat.backgroundColor"}}))});
    good.forEach(o=>{o.g=val?1:0});ok+=good.length}
-  catch(e){err=err||e;L.forEach(o=>{if(!!o.g!==val)o.s=!!o.g})}}
+  catch(e){if(!err){err=e;err.file=FNAME[f]||"un tabel"}L.forEach(o=>{if(!!o.g!==val)o.s=!!o.g})}}
  redrawAll();saveCache();
- if(err)status(errText(err)+(ok?" ("+ok+" salvate)":""),true);
+ if(err)status((err.status===403?"Contul "+(WHO||"Google")+" poate doar vedea tabelul „"+err.file+"”, nu îl poate modifica. Cere drept de Editor pe el (Share → Editor).":errText(err))+(ok?" "+ok+" comenzi au fost totuși salvate.":""),true);
  else if(moved)status(ok+" salvate în tabel. "+moved+" rânduri s-au mutat între timp și nu au fost atinse – apasă Actualizare.",true);
  else{status((val?"✓ ":"↺ ")+ok+(ok===1?" comandă":" comenzi")+(val?" marcate livrate în tabel":" readuse la nelivrat în tabel"));setTimeout(()=>{if(/în tabel$/.test(st.textContent))st.className=""},4000)}}
 let lastInfo=null;
