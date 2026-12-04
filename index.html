@@ -58,6 +58,10 @@ body.locked>*:not(#gate){visibility:hidden}
 .lbl{font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:3px;pointer-events:none}
 .hub{fill:var(--mute)}.far .plbl{display:none}
 @media(max-width:430px){.chip{padding:8px 9px 8px 3px;font-size:12.5px}.leg .chip i{margin:0 4px}#rfb{padding:8px 9px;font-size:12.5px}.leg{gap:5px}}
+.pulse{transform-box:fill-box;transform-origin:center;animation:pls 1.4s ease-out infinite;opacity:.6}
+@keyframes pls{0%{transform:scale(1);opacity:.65}100%{transform:scale(3.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pulse{animation-duration:3s}}
+.late{color:#c0271b!important;font-weight:700}.latek{color:#c0271b}
 #setp{position:fixed;z-index:30;left:10px;right:10px;top:70px;max-width:460px;margin:auto;display:flex;flex-direction:column;gap:10px}#setp[hidden]{display:none}
 #setp label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}#setp input,#setp textarea{font:inherit;font-size:14px;padding:9px;border-radius:10px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink);resize:vertical}
 .srow{display:flex;gap:6px;flex-wrap:wrap}.srow button{width:auto;height:auto;padding:9px 14px;font-size:14px;font-weight:600;border-radius:999px;box-shadow:none;background:var(--land);color:var(--ink);cursor:pointer}#ssave{background:var(--ink)!important;color:var(--card)!important}#sout{margin-left:auto;color:#c0271b!important}
@@ -67,7 +71,7 @@ body.locked>*:not(#gate){visibility:hidden}
 <svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg>
 <div class="top"><div class="box"><b>Comenzi Zona A + B</b><small id="sub">02.11 – 04.12.2026 · 198 livrări · 693.740 lei</small><div class="pick"><select id="ysel" aria-label="An"></select><div class="mdd"><button type="button" id="mbtn">Toate lunile ▾</button><div id="mpanel" hidden></div></div></div><div class="segs"><button class="seg" data-f="bank"><b>Bancă</b><small></small></button><button class="seg" data-f="cash"><b>Cash</b><small></small></button><button class="seg on" data-f="all"><b>Total</b><small></small></button></div></div>
 <div class="btns"><button id="fs" aria-label="Fullscreen">⛶</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rs" aria-label="Reset">⌂</button><button id="setb" aria-label="Setări">⚙</button></div></div>
-<div class="leg" id="leg"><span class="key"><i style="background:var(--ga)"></i>verde A<i style="background:var(--gb);margin-left:12px"></i>verde B · <span id="ng">1155</span> livrate · <span id="nn">1543</span> nelivrate</span><span class="chip" data-z="A"><i style="background:var(--za)"></i><b>Zona A</b> · <span id="ca">92</span> ›</span><span class="chip" data-z="B"><i style="background:var(--zb)"></i><b>Zona B</b> · <span id="cb">106</span> ›</span><button id="rfb" title="Actualizează din Google Sheets">⟳ Actualizare</button></div>
+<div class="leg" id="leg"><span class="key"><i style="background:var(--ga)"></i>verde A<i style="background:var(--gb);margin-left:12px"></i>verde B · <span id="ng">1155</span> livrate · <span id="nn">1543</span> nelivrate<span id="nlw"> · <b class="latek" id="nl"></b> întârziate &gt;7 zile lucr.</span></span><span class="chip" data-z="A"><i style="background:var(--za)"></i><b>Zona A</b> · <span id="ca">92</span> ›</span><span class="chip" data-z="B"><i style="background:var(--zb)"></i><b>Zona B</b> · <span id="cb">106</span> ›</span><button id="rfb" title="Actualizează din Google Sheets">⟳ Actualizare</button></div>
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
 <div class="box" id="info"></div>
@@ -86,6 +90,14 @@ let groups={};function regroup(){groups={};ORDERS.forEach(o=>{if(o.x==null||!vis
 const marks=[];
 HUBS.forEach(h=>{const g=el("g",{},document.getElementById("hubs"));el("rect",{x:-4,y:-4,width:8,height:8,class:"hub",transform:"rotate(45)"},g);const t=el("text",{x:8,y:4,class:"lbl hub","font-size":11},g);t.textContent=h[0];marks.push({g,x:h[1],y:h[2]})});
 const G=o=>o.s;
+// working days (Mon–Fri, without Romanian public holidays) passed since the order date
+const HOL={};function hol(y){if(HOL[y])return HOL[y];const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,mo=Math.floor((d+e+114)/31),da=((d+e+114)%31)+1;
+ const E=new Date(y,mo-1,da+13),k=dt=>dt.getFullYear()+"-"+dt.getMonth()+"-"+dt.getDate(),add=n=>{const x=new Date(E);x.setDate(x.getDate()+n);return x};
+ const s=new Set([[0,1],[0,2],[0,6],[0,7],[0,24],[4,1],[5,1],[7,15],[10,30],[11,1],[11,25],[11,26]].map(p=>y+"-"+p[0]+"-"+p[1]));[-2,0,1,49,50].forEach(n=>s.add(k(add(n))));return HOL[y]=s}
+const WDC={};function wdSince(o){if(!o.d||!o.m)return 0;const m=String(o.d).match(/^(\d{1,2})\.(\d{1,2})/);if(!m)return 0;let y=+o.m.slice(0,4);const dm=+m[2],sm=+o.m.slice(5,7);if(dm-sm>6)y--;else if(sm-dm>6)y++;
+ const key=y+"-"+dm+"-"+m[1];if(key in WDC)return WDC[key];const dt=new Date(y,dm-1,+m[1]),now=new Date();now.setHours(0,0,0,0);let n=0;
+ for(let x=new Date(dt);x<now&&n<400;){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w<6&&!hol(x.getFullYear()).has(x.getFullYear()+"-"+x.getMonth()+"-"+x.getDate()))n++}return WDC[key]=n}
+const LATE=7;const isLate=o=>!o.s&&wdSince(o)>LATE;
 function keyAll(){const seen={};ORDERS.forEach(o=>{seen[o.id]=(seen[o.id]||0)+1;o.k=o.id+"#"+seen[o.id]})}keyAll();
 let saved=[];try{saved=JSON.parse(localStorage.getItem("livrat-v1")||"[]")}catch(e){}
 let ov={};try{ov=JSON.parse(localStorage.getItem("livrat-v2")||"{}")}catch(e){}
@@ -97,12 +109,13 @@ Object.values(groups).sort((a,b)=>b.every(G)-a.every(G)).forEach(list=>{const o=
  el("circle",{r:18,fill:"transparent"},g);
  const zc=o.z==="A"?"var(--za)":"var(--zb)",allG=list.every(G),someG=list.some(G);
  const gc=o.z==="A"?"var(--ga)":"var(--gb)";
+ if(list.some(isLate))el("circle",{r:6,fill:zc,class:"pulse","pointer-events":"none"},g);
  el("circle",allG?{r:3,fill:gc}:{r:6,fill:zc,stroke:"var(--card)","stroke-width":1.5},g);
  if(someG&&!allG)el("circle",{r:2.6,fill:gc,stroke:"var(--card)","stroke-width":.8,"pointer-events":"none"},g);
  if(list.length>1){const n=el("text",{x:-9,y:-6,"text-anchor":"end","font-size":10,"font-weight":700,class:"lbl","pointer-events":"none"},g);n.textContent=list.length}
  const t=el("text",{x:11,y:4,class:"lbl plbl","font-size":12},g);t.textContent=o.loc;
  g.addEventListener("click",e=>{e.stopPropagation();show(list)});marks.push({g,x:o.x,y:o.y})});
- const V=ORDERS.filter(vis),ng=V.filter(G).length;document.getElementById("ng").textContent=ng;document.getElementById("nn").textContent=V.length-ng;
+ const V=ORDERS.filter(vis),ng=V.filter(G).length,nl=V.filter(isLate).length;document.getElementById("nl").textContent=nl;document.getElementById("nlw").style.display=nl?"":"none";document.getElementById("ng").textContent=ng;document.getElementById("nn").textContent=V.length-ng;
  document.getElementById("ca").textContent=V.filter(o=>o.z==="A").length;document.getElementById("cb").textContent=V.filter(o=>o.z==="B").length;
  document.getElementById("sub").textContent=(MON.size===0?"Toate lunile "+YEAR:monLabel())+" · "+V.length+" livrări · "+V.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei";
  const sm=f=>{const L=ORDERS.filter(o=>inMon(o)&&(f==="all"||(f==="bank")===isBank(o)));return L.length+" · "+L.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei"};
@@ -114,7 +127,7 @@ const lvBtn=o=>'<button class="lv'+(o.s?' done':'')+'" data-i="'+ORDERS.indexOf(
 function toggleLv(b){const o=ORDERS[+b.dataset.i];markRows([o],!o.s,true)}
 document.addEventListener("click",e=>{const b=e.target.closest(".lv");if(b){e.stopPropagation();e.preventDefault();toggleLv(b)}},true);
 const info=document.getElementById("info"),leg=document.getElementById("leg");
-function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+' · '+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'<br>'+lvBtn(o)+'</p>').join("");
+function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+(isLate(o)?' · <b class="late">⏱ '+wdSince(o)+' zile lucr.</b>':'')+' · '+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'<br>'+lvBtn(o)+'</p>').join("");
  info.style.display="block";leg.style.display="none";info.querySelector(".x").onclick=hide}
 function hide(){info.style.display="none";leg.style.display=""}
 const sheet=document.getElementById("sheet"),listEl=document.getElementById("list"),sumEl=document.getElementById("sum");
@@ -123,7 +136,7 @@ let curZ=null,curL=[];const SEL=new Set();function openSheet(z,keep){if(z!==curZ
  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.z===z));
  sumEl.textContent=(FILT==="bank"?"Bancă · ":FILT==="cash"?"Cash · ":"")+L.length+" comenzi · "+L.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei · în ordinea intrării";
  curL=L;const IX=new Map();ORDERS.forEach((o,i)=>IX.set(o,i));[...SEL].forEach(o=>{if(L.indexOf(o)<0)SEL.delete(o)});
- listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+lvBtn(o)+'</div></div>').join("");
+ listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
  listEl.scrollTop=sc;sheet.classList.add("on");updBulk();leg.style.display="none";
  listEl.querySelectorAll(".row").forEach(r=>r.onclick=e=>{if(e.target.closest(".n"))return;const o=ORDERS[+r.dataset.i];if(o.x==null)return;closeSheet();k=Math.max(k,k0*3);tx=svg.clientWidth/2-o.x*k;ty=svg.clientHeight*0.4-o.y*k;apply();show(groups[o.x+"_"+o.y])})}
 function closeSheet(){curZ=null;sheet.classList.remove("on");leg.style.display=""}
