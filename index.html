@@ -9,7 +9,9 @@
 :root{--bg:#f4f6f5;--land:#e3ebe6;--line:#fff;--ink:#16241d;--mute:#5f7068;--card:#fff;--za:#1d6fd8;--zb:#d92d20;--ga:#8fdc9a;--gb:#17703a;--hub:#16241d}
 @media(prefers-color-scheme:dark){:root{--bg:#101614;--land:#22302a;--line:#101614;--ink:#eef3f0;--mute:#9db0a6;--card:#1a2420;--za:#5aa2ff;--zb:#ff6b5e;--ga:#a5eab0;--gb:#1f8a4a;--hub:#eef3f0}}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
-#map{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab;overflow:hidden}#map{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 55%;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+#pins3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;user-select:none;-webkit-user-select:none}body.d3 #pins{display:none}#pins3d.far .plbl3{display:none}
+body.d3 #stage{background:radial-gradient(ellipse at 50% 30%,transparent 40%,rgba(0,0,0,.18))}#b3d{font-size:14px;font-weight:800}#b3d.on{background:var(--ink);color:var(--card)}
 .cty{fill:var(--land);stroke:var(--line);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .top{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 .top>.box{flex:1 1 auto;min-width:0}.btns{flex:0 0 auto}
@@ -72,9 +74,9 @@ body.locked>*:not(#gate){visibility:hidden}
 #gbtn:disabled{opacity:.5}
 </style></head><body class="locked">
 <div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div id="gmsg"></div></div></div>
-<svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg>
+<div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg></div><svg id="pins3d" xmlns="http://www.w3.org/2000/svg"></svg>
 <div class="top"><div class="box"><b>Comenzi Zona A + B</b><small id="sub">02.11 – 04.12.2026 · 198 livrări · 693.740 lei</small><div class="pick"><select id="ysel" aria-label="An"></select><div class="mdd"><button type="button" id="mbtn">Toate lunile ▾</button><div id="mpanel" hidden></div></div></div><div class="segs"><button class="seg" data-f="bank"><b>Bancă</b><small></small></button><button class="seg" data-f="cash"><b>Cash</b><small></small></button><button class="seg on" data-f="all"><b>Total</b><small></small></button></div></div>
-<div class="btns"><button id="fs" aria-label="Fullscreen">⛶</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rs" aria-label="Reset">⌂</button><button id="setb" aria-label="Setări">⚙</button></div></div>
+<div class="btns"><button id="fs" aria-label="Fullscreen">⛶</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rs" aria-label="Reset">⌂</button><button id="setb" aria-label="Setări">⚙</button><button id="b3d" title="Vedere 3D (Shift + trage = rotește)">3D</button></div></div>
 <div class="leg" id="leg"><span class="key"><i style="background:var(--ga)"></i>verde A<i style="background:var(--gb);margin-left:12px"></i>verde B · <span id="ng">1155</span> livrate · <span id="nn">1543</span> nelivrate<span id="nlw"> · <b class="latek" id="nl"></b> întârziate &gt;7 zile lucr.</span></span><span class="chip" data-z="A"><i style="background:var(--za)"></i><b>Zona A</b> · <span id="ca">92</span> ›</span><span class="chip" data-z="B"><i style="background:var(--zb)"></i><b>Zona B</b> · <span id="cb">106</span> ›</span><button id="rfb" title="Actualizează din Google Sheets">⟳ Actualizare</button></div>
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
@@ -162,23 +164,57 @@ bl.onclick=()=>{const l=[...SEL];SEL.clear();setLv(l,true);updBulk()};
 bn.onclick=()=>{const l=[...SEL];SEL.clear();setLv(l,false);updBulk()};
 ba.onclick=()=>{if(!armed){armed=setTimeout(()=>{armed=0;updBulk()},5000);updBulk();return}clearTimeout(armed);armed=0;setLv(pending(),true)};
 document.querySelectorAll(".chip,.tab").forEach(c=>c.onclick=()=>openSheet(c.dataset.z));
+const stage=document.getElementById("stage");
 // pan / zoom
 let k=1,tx=0,ty=0,k0=1;const B={x0:0,y0:0,x1:690,y1:490};
 function apply(){svg.classList.toggle("far",k<k0*1.7);vp.setAttribute("transform",`translate(${tx},${ty}) scale(${k})`);marks.forEach(m=>m.g.setAttribute("transform",`translate(${m.x},${m.y}) scale(${1/k})`))}
 function fit(){const w=svg.clientWidth,h=svg.clientHeight,pad=h>w?70:40;k=Math.min((w-24)/(B.x1-B.x0),(h-pad*2)/(B.y1-B.y0));k0=k;tx=(w-(B.x1+B.x0)*k)/2;ty=(h-(B.y1+B.y0)*k)/2;apply()}
 function zoomAt(cx,cy,f){const nk=Math.max(.3,Math.min(40,k*f));f=nk/k;tx=cx-(cx-tx)*f;ty=cy-(cy-ty)*f;k=nk;apply()}
 const pts=new Map();let moved=false,pd=0;
-svg.addEventListener("pointerdown",e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}});
-svg.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];
- if(pts.size===1){if(Math.abs(dx)+Math.abs(dy)>3||moved){moved=true;tx+=dx;ty+=dy;pts.set(e.pointerId,[e.clientX,e.clientY]);apply()}}
+const pdn=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}};stage.addEventListener("pointerdown",pdn);document.getElementById("pins3d").addEventListener("pointerdown",pdn);
+addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];
+ if(pts.size===1){if(Math.abs(dx)+Math.abs(dy)>3||moved){moved=true;pan(dx,dy,e);pts.set(e.pointerId,[e.clientX,e.clientY]);apply()}}
  else if(pts.size===2){pts.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pd);pd=d;moved=true}});
-const up=e=>{pts.delete(e.pointerId);pd=0};svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",up);svg.addEventListener("pointerleave",up);
-svg.addEventListener("click",()=>{if(!moved)hide()});
-svg.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
+const up=e=>{pts.delete(e.pointerId);pd=0};addEventListener("pointerup",up);addEventListener("pointercancel",up);
+stage.addEventListener("click",()=>{if(!moved)hide()});
+stage.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
 const mid=f=>zoomAt(svg.clientWidth/2,svg.clientHeight/2,f);
 document.getElementById("zi").onclick=()=>mid(1.5);document.getElementById("zo").onclick=()=>mid(1/1.5);document.getElementById("rs").onclick=fit;
 document.getElementById("fs").onclick=()=>{try{const d=document;(d.fullscreenElement?d.exitFullscreen():d.documentElement.requestFullscreen()).catch(()=>{})}catch(e){}};
 addEventListener("resize",fit);ready=true;drawPins();fit();
+// ---------- 3D view (desktop): tilted map plane, pins float above their place ----------
+const p3=document.getElementById("pins3d"),b3=document.getElementById("b3d");
+let D3=false,TILT=0,RZ=0,LIFT=0,animT=0,CURM=null;const TILT3=52;
+function curMatrix(){try{const s=getComputedStyle(svg).transform;CURM=s&&s!=="none"?new DOMMatrix(s):new DOMMatrix()}catch(e){CURM=new DOMMatrix()}}
+function proj(px,py){const W=svg.clientWidth,H=svg.clientHeight,ox=W*0.5,oy=H*0.55;const q=CURM.transformPoint(new DOMPoint(px-ox,py-oy,0,1));const w=q.w||1;return [ox+q.x/w,oy+q.y/w,1/w]}
+let P3=[];
+function build3d(){p3.textContent="";P3=[];if(!D3&&!LIFT)return;
+ Object.values(groups).sort((a,b)=>b[0].y-a[0].y).reverse().forEach(list=>{const o=list[0];const zc=o.z==="A"?"var(--za)":"var(--zb)",gc=o.z==="A"?"var(--ga)":"var(--gb)",allG=list.every(G),late=list.some(isLate);
+  const g=el("g",{class:"p3"},p3);const sh=el("ellipse",{rx:5,ry:2,fill:"rgba(0,0,0,.28)"},g);const ln=el("line",{stroke:zc,"stroke-width":1.4,"stroke-opacity":.75},g);
+  const hd=el("g",{style:"cursor:pointer;pointer-events:all"},g);if(late)el("circle",{r:6,fill:zc,class:"pulse"},hd);
+  el("circle",{r:16,fill:"transparent"},hd);el("circle",allG?{r:3.5,fill:gc}:{r:6.5,fill:zc,stroke:"var(--card)","stroke-width":1.5},hd);
+  if(list.length>1){const n=el("text",{x:-9,y:-6,"text-anchor":"end","font-size":10,"font-weight":700,class:"lbl"},hd);n.textContent=list.length}
+  const t=el("text",{x:11,y:4,class:"lbl plbl3","font-size":12},hd);t.textContent=o.loc;
+  hd.addEventListener("click",e=>{e.stopPropagation();if(moved)return;show(list)});
+  P3.push({x:o.x,y:o.y,sh,ln,hd,h:allG?14:26})});
+ place3d()}
+function place3d(){if(!P3.length)return;curMatrix();const far=k<k0*1.7;
+ P3.forEach(p=>{const[sx,sy,s]=proj(tx+p.x*k,ty+p.y*k);const lift=p.h*LIFT*Math.max(.55,Math.min(1.6,s));
+  p.sh.setAttribute("cx",sx);p.sh.setAttribute("cy",sy);p.ln.setAttribute("x1",sx);p.ln.setAttribute("y1",sy);p.ln.setAttribute("x2",sx);p.ln.setAttribute("y2",sy-lift);
+  p.hd.setAttribute("transform","translate("+sx+","+(sy-lift)+")")});
+ p3.classList.toggle("far",far)}
+function set3dTransform(){svg.style.transform="perspective(1600px) rotateX("+TILT+"deg) rotateZ("+RZ+"rad)";document.body.classList.toggle("d3",D3)}
+function anim(to){const t0=performance.now(),l0=LIFT;cancelAnimationFrame(animT);
+ (function step(now){const f=Math.min(1,(now-t0)/900),e=1-Math.pow(1-f,3);LIFT=l0+(to-l0)*e;place3d();if(f<1)animT=requestAnimationFrame(step);else if(!to){p3.textContent="";P3=[]}})(t0)}
+function toggle3d(){D3=!D3;b3.classList.toggle("on",D3);b3.textContent=D3?"2D":"3D";
+ if(D3){TILT=TILT3;set3dTransform();build3d();anim(1)}else{TILT=0;RZ=0;set3dTransform();anim(0)}}
+b3.onclick=toggle3d;
+const _apply=apply;apply=function(){_apply();if(P3.length)place3d()};
+const _draw=drawPins;drawPins=function(){_draw();if(D3)build3d()};
+function onResize3(){b3.style.display=innerWidth>=900?"":"none";if(innerWidth<900&&D3)toggle3d()}addEventListener("resize",onResize3);onResize3();
+function pan(dx,dy,e){if(D3&&e&&e.shiftKey){RZ+=dx*0.006;svg.style.transition="none";set3dTransform();place3d();requestAnimationFrame(()=>{svg.style.transition=""});return}
+ if(D3){const c=Math.cos(RZ),s=Math.sin(RZ),uy=dy/Math.cos(TILT*Math.PI/180);tx+=dx*c+uy*s;ty+=-dx*s+uy*c}else{tx+=dx;ty+=dy}}
+
 
 // ---------- year + month selectors ----------
 const ysel=document.getElementById("ysel"),mbtn=document.getElementById("mbtn"),mpanel=document.getElementById("mpanel");
