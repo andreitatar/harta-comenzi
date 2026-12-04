@@ -11,7 +11,7 @@
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;overflow:hidden}
 #stage{position:fixed;inset:0;touch-action:none;cursor:grab;overflow:hidden}#map{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 55%;transition:transform .9s cubic-bezier(.2,.7,.2,1)}
 #pins3d{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;user-select:none;-webkit-user-select:none}body.d3 #pins{display:none}#pins3d.far .plbl3{display:none}
-body.d3 #stage{background:radial-gradient(ellipse at 50% 30%,transparent 40%,rgba(0,0,0,.18))}#b3d{font-size:14px;font-weight:800}#b3d.on{background:var(--ink);color:var(--card)}
+body.d3 #stage{background:radial-gradient(ellipse at 50% 30%,transparent 40%,rgba(0,0,0,.18))}#b3d{font-size:14px;font-weight:800}#b3d.on{background:var(--ink);color:var(--card)}#b3d.dis{opacity:.4}
 .cty{fill:var(--land);stroke:var(--line);stroke-width:1.2;vector-effect:non-scaling-stroke;stroke-linejoin:round}
 .top{position:fixed;top:0;left:0;right:0;padding:10px 12px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
 .top>.box{flex:1 1 auto;min-width:0}.btns{flex:0 0 auto}
@@ -68,6 +68,7 @@ body.locked>*:not(#gate){visibility:hidden}
 #dsw button{width:auto;height:auto;font-size:13px;font-weight:600;padding:7px 11px;border-radius:999px;box-shadow:none;background:transparent;color:var(--mute);cursor:pointer}
 #dsw button.on{background:var(--ink);color:var(--card)}#dsw button[data-d=todo].on{background:#c0271b;color:#fff}#dsw button[data-d=done].on{background:var(--gb);color:#fff}
 @media (min-width:900px){#sheet{left:10px;right:auto;top:auto;bottom:10px;height:calc(100% - 215px);width:min(560px,44vw);max-width:none;margin:0;border-radius:16px}}
+@media (max-width:899px){#sheet{left:0;right:auto;top:0;bottom:0;height:100%;width:min(88vw,460px);max-width:none;margin:0;border-radius:0 16px 16px 0;box-shadow:4px 0 24px rgba(0,0,0,.3);padding-top:env(safe-area-inset-top)}}
 #setp{position:fixed;z-index:30;left:10px;right:10px;top:70px;max-width:460px;margin:auto;display:flex;flex-direction:column;gap:10px}#setp[hidden]{display:none}
 #setp label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}#setp input,#setp textarea{font:inherit;font-size:14px;padding:9px;border-radius:10px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink);resize:vertical}
 .srow{display:flex;gap:6px;flex-wrap:wrap}.srow button{width:auto;height:auto;padding:9px 14px;font-size:14px;font-weight:600;border-radius:999px;box-shadow:none;background:var(--land);color:var(--ink);cursor:pointer}#ssave{background:var(--ink)!important;color:var(--card)!important}#sout{margin-left:auto;color:#c0271b!important}
@@ -174,8 +175,8 @@ const pts=new Map();let moved=false,pd=0;
 const pdn=e=>{pts.set(e.pointerId,[e.clientX,e.clientY]);moved=false;if(pts.size===2){const[a,b]=[...pts.values()];pd=Math.hypot(a[0]-b[0],a[1]-b[1])}};stage.addEventListener("pointerdown",pdn);document.getElementById("pins3d").addEventListener("pointerdown",pdn);
 addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=pts.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];
  if(pts.size===1){if(Math.abs(dx)+Math.abs(dy)>3||moved){moved=true;pan(dx,dy,e);pts.set(e.pointerId,[e.clientX,e.clientY]);apply()}}
- else if(pts.size===2){pts.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pd);pd=d;moved=true}});
-const up=e=>{pts.delete(e.pointerId);pd=0};addEventListener("pointerup",up);addEventListener("pointercancel",up);
+ else if(pts.size===2){pts.set(e.pointerId,[e.clientX,e.clientY]);const[a,b]=[...pts.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)zoomAt((a[0]+b[0])/2,(a[1]+b[1])/2,d/pd);pd=d;twist(a,b);moved=true}});
+const up=e=>{pts.delete(e.pointerId);pd=0;pa=null};addEventListener("pointerup",up);addEventListener("pointercancel",up);
 stage.addEventListener("click",()=>{if(!moved)hide()});
 stage.addEventListener("wheel",e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,e.deltaY<0?1.2:1/1.2)},{passive:false});
 const mid=f=>zoomAt(svg.clientWidth/2,svg.clientHeight/2,f);
@@ -189,7 +190,7 @@ function curMatrix(){try{const s=getComputedStyle(svg).transform;CURM=s&&s!=="no
 function proj(px,py){const W=svg.clientWidth,H=svg.clientHeight,ox=W*0.5,oy=H*0.55;const q=CURM.transformPoint(new DOMPoint(px-ox,py-oy,0,1));const w=q.w||1;return [ox+q.x/w,oy+q.y/w,1/w]}
 let P3=[];
 function build3d(){p3.textContent="";P3=[];if(!D3&&!LIFT)return;
- Object.values(groups).sort((a,b)=>b[0].y-a[0].y).reverse().forEach(list=>{const o=list[0];const zc=o.z==="A"?"var(--za)":"var(--zb)",gc=o.z==="A"?"var(--ga)":"var(--gb)",allG=list.every(G),late=list.some(isLate);
+ Object.values(groups).map(l=>l.filter(o=>!o.s)).filter(l=>l.length).sort((a,b)=>a[0].y-b[0].y).forEach(list=>{const o=list[0];const zc=o.z==="A"?"var(--za)":"var(--zb)",gc=o.z==="A"?"var(--ga)":"var(--gb)",allG=list.every(G),late=list.some(isLate);
   const g=el("g",{class:"p3"},p3);const sh=el("ellipse",{rx:5,ry:2,fill:"rgba(0,0,0,.28)"},g);const ln=el("line",{stroke:zc,"stroke-width":1.4,"stroke-opacity":.75},g);
   const hd=el("g",{style:"cursor:pointer;pointer-events:all"},g);if(late)el("circle",{r:6,fill:zc,class:"pulse"},hd);
   el("circle",{r:16,fill:"transparent"},hd);el("circle",allG?{r:3.5,fill:gc}:{r:6.5,fill:zc,stroke:"var(--card)","stroke-width":1.5},hd);
@@ -206,14 +207,15 @@ function place3d(){if(!P3.length)return;curMatrix();const far=k<k0*1.7;
 function set3dTransform(){svg.style.transform="perspective(1600px) rotateX("+TILT+"deg) rotateZ("+RZ+"rad)";document.body.classList.toggle("d3",D3)}
 function anim(to){const t0=performance.now(),l0=LIFT;cancelAnimationFrame(animT);
  (function step(now){const f=Math.min(1,(now-t0)/900),e=1-Math.pow(1-f,3);LIFT=l0+(to-l0)*e;place3d();if(f<1)animT=requestAnimationFrame(step);else if(!to){p3.textContent="";P3=[]}})(t0)}
-function toggle3d(){D3=!D3;b3.classList.toggle("on",D3);b3.textContent=D3?"2D":"3D";
+function toggle3d(){if(!D3&&MON.size!==1){status("Vederea 3D merge doar cu o singură lună selectată.",true);setTimeout(()=>{if(/singură lună/.test(st.textContent))st.className=""},3500);return}if(/singură lună/.test(st.textContent))st.className="";D3=!D3;b3.classList.toggle("on",D3);b3.textContent=D3?"2D":"3D";
  if(D3){TILT=TILT3;set3dTransform();build3d();anim(1)}else{TILT=0;RZ=0;set3dTransform();anim(0)}}
 b3.onclick=toggle3d;
 const _apply=apply;apply=function(){_apply();if(P3.length)place3d()};
-const _draw=drawPins;drawPins=function(){_draw();if(D3)build3d()};
-function onResize3(){b3.style.display=innerWidth>=900?"":"none";if(innerWidth<900&&D3)toggle3d()}addEventListener("resize",onResize3);onResize3();
+const _draw=drawPins;drawPins=function(){_draw();b3.classList.toggle("dis",MON.size!==1);b3.title=MON.size===1?"Vedere 3D – doar comenzile nelivrate (Shift + trage / două degete = rotește)":"Alege o singură lună pentru vederea 3D";if(D3&&MON.size!==1){toggle3d();return}if(D3)build3d()};
+
 function pan(dx,dy,e){if(D3&&e&&e.shiftKey){RZ+=dx*0.006;svg.style.transition="none";set3dTransform();place3d();requestAnimationFrame(()=>{svg.style.transition=""});return}
  if(D3){const c=Math.cos(RZ),s=Math.sin(RZ),uy=dy/Math.cos(TILT*Math.PI/180);tx+=dx*c+uy*s;ty+=-dx*s+uy*c}else{tx+=dx;ty+=dy}}
+let pa=null;function twist(a,b){const an=Math.atan2(b[1]-a[1],b[0]-a[0]);if(D3&&pa!=null){let da=an-pa;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;RZ+=da;svg.style.transition="none";set3dTransform();place3d();requestAnimationFrame(()=>{svg.style.transition=""})}pa=an}
 
 
 // ---------- year + month selectors ----------
