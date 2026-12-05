@@ -94,7 +94,7 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 .trk{border:1.5px solid var(--land);border-radius:14px;margin:8px 0;padding:8px 10px}.trk.off{opacity:.45}
 .trh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.trh i{width:14px;height:14px;border-radius:50%;flex:none}.trh span{font-size:12.5px;color:var(--mute);flex:1}
 .trk ol{margin:6px 0 4px;padding-left:22px;font-size:13px}.trk li{margin:5px 0;position:relative;padding-right:62px}.trk li span{display:block;color:var(--mute);font-size:12px}.trk li .tleg{color:var(--ink);opacity:.8;font-size:11.5px;margin-top:1px}.trk li .tleg b{font-weight:700}.back{font-size:12px;color:var(--mute);margin:2px 0 4px 4px}
-.trk li .dg{right:30px;cursor:grab;touch-action:none;font-size:15px;line-height:1}.trk li.dragging{opacity:.6;background:var(--land);border-radius:8px}.man{font-size:11.5px;color:#1d6fd8;font-weight:600;margin:2px 0 4px}.trk li button,.tsh{position:absolute;right:0;top:0;width:26px;height:26px;border-radius:50%;box-shadow:none;background:var(--land);color:var(--ink);font-size:13px;cursor:pointer;padding:0}
+.trk li .dg{right:30px;cursor:grab;touch-action:none;font-size:15px;line-height:1}.trk li.dragging{opacity:.6;background:var(--land);border-radius:8px}.man{font-size:11.5px;color:#1d6fd8;font-weight:600;margin:2px 0 4px}.terr{font-size:12px;color:#c0271b;font-weight:600;margin:4px 0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.terr .rtry{background:var(--land);color:var(--ink);font-weight:600;padding:5px 10px;border-radius:999px;width:auto;height:auto;box-shadow:none;cursor:pointer;font-size:12px}.trk li button,.tsh{position:absolute;right:0;top:0;width:26px;height:26px;border-radius:50%;box-shadow:none;background:var(--land);color:var(--ink);font-size:13px;cursor:pointer;padding:0}
 .tsh{position:static}.trk .ad,.pkl .ad{background:var(--gb);color:#fff;font-size:17px}
 .tra{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tra a{text-decoration:none}.tra .go{background:#1d6fd8;color:#fff}
 .pkl{margin-top:8px;border-top:1.5px dashed var(--land);padding-top:6px}.pkh{font-size:12px;color:var(--mute);font-weight:600}.pkl li.nofit{opacity:.55}.addb.on{background:var(--ink);color:var(--card)}.dlt{font-style:normal;color:#1d6fd8;font-weight:600}.addt{margin:4px 0 0}
@@ -323,10 +323,22 @@ const limUnits=()=>limV()*(OPT==="ore"?3600:1000);
 // rough estimate before asking Google: road km ~ 1.3 x straight line, ~60 km/h
 function estTour(dep,pts,ret){let c=0,p=dep;const left=pts.slice();while(left.length){let bi=0,bd=1e9;left.forEach((x,i)=>{const d=hav(p,x);if(d<bd){bd=d;bi=i}});c+=bd;p=left.splice(bi,1)[0]}if(ret)c+=hav(p,dep);const km=c*1.3;return OPT==="ore"?km/60*3600:km*1000}
 const GKEY={"Content-Type":"application/json","X-Goog-Api-Key":MAPS_KEY};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function gfetch(url,fm,body,tries){tries=tries||3;let last=null;
+ for(let i=0;i<tries;i++){let r=null;
+  try{r=await fetch(url,{method:"POST",headers:Object.assign({"X-Goog-FieldMask":fm},GKEY),body:JSON.stringify(body)})}
+  catch(e){last=new Error("Fără conexiune la Google. Verifică internetul.");await sleep(700*(i+1));continue}
+  if(r.ok)return r.json();
+  let t="";try{t=await r.text()}catch(e){}
+  let msg="";try{msg=(JSON.parse(t).error||{}).message||""}catch(e){}
+  last=new Error(msg||("Google a răspuns cu eroarea "+r.status));
+  if(r.status===429||r.status>=500){await sleep(600*(i+1));continue}
+  throw last}
+ throw last||new Error("Google nu a răspuns.")}
 const WP=p=>({waypoint:{location:{latLng:{latitude:p.lat,longitude:p.lng}}}});
-async function matrix(pts){const r=await fetch("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix",{method:"POST",headers:Object.assign({"X-Goog-FieldMask":"originIndex,destinationIndex,distanceMeters,duration,condition"},GKEY),
-  body:JSON.stringify({origins:pts.map(WP),destinations:pts.map(WP),travelMode:"DRIVE"})});const j=await r.json().catch(()=>null);
- if(!r.ok||!Array.isArray(j))throw new Error((j&&j.error&&j.error.message)||("Google nu a calculat distanțele ("+r.status+")"));
+async function matrix(pts){const j=await gfetch("https://routes.googleapis.com/distanceMatrix/v2:computeRouteMatrix","originIndex,destinationIndex,distanceMeters,duration,condition",
+  {origins:pts.map(WP),destinations:pts.map(WP),travelMode:"DRIVE"});
+ if(!Array.isArray(j))throw new Error("Google nu a calculat distanțele.");
  const n=pts.length,D=[...Array(n)].map(()=>Array(n).fill(1e12)),T=[...Array(n)].map(()=>Array(n).fill(1e12));
  j.forEach(e=>{if(e.originIndex==null||e.destinationIndex==null)return;if(e.condition&&e.condition!=="ROUTE_EXISTS")return;D[e.originIndex][e.destinationIndex]=e.distanceMeters||0;T[e.originIndex][e.destinationIndex]=parseInt(String(e.duration||"0"))||0});
  for(let i=0;i<n;i++){D[i][i]=0;T[i][i]=0}return {D,T}}
@@ -344,8 +356,8 @@ async function routeFor(dep,stops,ret,trim,fixed){const pts=[{lat:dep.lat,lng:de
  const seq=ord.map(i=>stops[i-1]);
  const P=x=>({location:{latLng:{latitude:x.lat,longitude:x.lng}}});const last=ret?dep:seq[seq.length-1].ll;
  const body={origin:P(dep),destination:P(last),intermediates:(ret?seq:seq.slice(0,-1)).map(s=>P(s.ll)),travelMode:"DRIVE",languageCode:"ro",units:"METRIC"};
- const r=await fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",headers:Object.assign({"X-Goog-FieldMask":"routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline"},GKEY),body:JSON.stringify(body)});
- const j=await r.json().catch(()=>({}));if(!r.ok||!j.routes||!j.routes.length)throw new Error((j.error&&j.error.message)||("Google nu a găsit traseul ("+r.status+")"));
+ const j=await gfetch("https://routes.googleapis.com/directions/v2:computeRoutes","routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline",body);
+ if(!j.routes||!j.routes.length)throw new Error("Google nu a găsit un traseu rutier între aceste puncte.");
  const rt=j.routes[0];
  const legs=[];let ck=0,cs=0;ord.forEach((v,k)=>{const a=k?ord[k-1]:0;const dk=(M.D[a][v]||0)/1000,ds=M.T[a][v]||0;ck+=dk;cs+=ds;legs.push({km:dk,sec:ds,ck,cs})});
  const back=ret&&ord.length?{km:(M.D[ord[ord.length-1]][0]||0)/1000,sec:M.T[ord[ord.length-1]][0]||0}:null;
@@ -378,14 +390,17 @@ function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep
  P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;const over=t.load>1.0001;
   h+='<div class="trk'+(t.hidden?' off':'')+'"><div class="trh"><i style="background:'+col+'"></i><b>Mașina '+(i+1)+'</b><span>'+seq.length+(seq.length===1?' oprire':' opriri')+' · <b class="'+(over?'late':'')+'">încărcare '+Math.round(t.load*100)+'%</b>'+(t.km?' · <b class="'+(limV()&&(OPT==="ore"?t.sec/3600:t.km)>limV()?'late':'')+'">'+t.km+' km · '+hm(t.sec)+'</b>':'')+delta(t)+'</span><button class="tsh" data-t="'+i+'" title="Arată / ascunde pe hartă">'+(t.hidden?'◌':'●')+'</button></div><ol>'+
    seq.map((s,k)=>'<li data-k="'+k+'"><b>'+esc(s.o.loc)+'</b> ('+esc(s.o.j)+') · #'+esc(s.o.id)+' '+esc(s.o.p)+'<span>'+esc(s.o.c)+(isLate(s.o)?' · <em class="late">⏱ '+wdSince(s.o)+' zile lucr.</em>':'')+'</span>'+legLine(t,k)+'<button class="dg" data-t="'+i+'" title="Trage ca să schimbi ordinea" aria-label="Mută">⠿</button><button class="rm" data-t="'+i+'" data-k="'+k+'" title="Scoate din mașină">✕</button></li>').join("")+'</ol>'+(t.back?'<div class="back">↩ retur '+esc(dep.name)+': '+Math.round(t.back.km)+' km · '+hm(t.back.sec)+'</div>':'')+
-   (t.manual?'<div class="man">Ordine stabilită de tine'+'</div>':'')+'<div class="tra">'+(t.manual?'<button class="bk reo" data-t="'+i+'">↻ Reoptimizează</button>':'')+'<button class="bk addb'+(P.pick===i?' on':'')+'" data-t="'+i+'">'+(P.pick===i?'Închide lista':'＋ Adaugă livrare')+'</button><a class="bk go" target="_blank" rel="noopener" href="'+esc(gmapsUrl(dep,seq,P.ret))+'">Google Maps</a><button class="bk cp" data-t="'+i+'">Copiază pentru șofer</button></div>'+(P.pick===i?pickList(P,i):'')+'</div>'});
+   (t.err?'<div class="terr">⚠ '+esc(t.err)+'<button class="bk rtry" data-t="'+i+'">↻ Încearcă din nou</button></div>':'')+(t.manual?'<div class="man">Ordine stabilită de tine'+'</div>':'')+'<div class="tra">'+(t.manual?'<button class="bk reo" data-t="'+i+'">↻ Reoptimizează</button>':'')+'<button class="bk addb'+(P.pick===i?' on':'')+'" data-t="'+i+'">'+(P.pick===i?'Închide lista':'＋ Adaugă livrare')+'</button><a class="bk go" target="_blank" rel="noopener" href="'+esc(gmapsUrl(dep,seq,P.ret))+'">Google Maps</a><button class="bk cp" data-t="'+i+'">Copiază pentru șofer</button></div>'+(P.pick===i?pickList(P,i):'')+'</div>'});
  if(P.trucks.length)h+='<p class="pe">'+P.left.length+' livrări nealocate în lunile bifate · le adaugi cu „＋ Adaugă livrare” la mașina dorită.</p>';
  if(P.trucks.length<6&&P.left.length)h+='<button class="bk addt">＋ Încă o mașină</button>';
  if(!P.trucks.length)h='<p class="pe">Nu sunt comenzi nelivrate în zona '+P.z+' pentru lunile alese.</p>';
  plBody.innerHTML=h}
-async function routeAll(){const P=PLAN;P.trucks.forEach(t=>{if(t.km){t.pkm=t.km;t.psec=t.sec}});plStatus("Google calculează traseele…");let err=null;
- for(const t of P.trucks){if(!t.stops.length){t.seq=[];t.km=0;t.sec=0;t.poly=null;continue}
-  try{const r=await routeFor(P.dep,t.stops,P.ret,P.auto,t.manual);if(r.dropped.length){t.stops=t.stops.filter(x=>!r.dropped.includes(x));t.load=t.stops.reduce((a,x)=>a+x.sh,0);P.left=r.dropped.concat(P.left)}delete r.dropped;Object.assign(t,r)}catch(e){err=err||e;t.seq=t.stops.slice();t.km=0;t.sec=0;t.poly=null}}
+let RUN=0;
+async function routeAll(){const P=PLAN;const my=++RUN;P.trucks.forEach(t=>{if(t.km){t.pkm=t.km;t.psec=t.sec}});plStatus("Google calculează traseele…");let err=null;
+ for(const t of P.trucks){if(RUN!==my)return;if(!t.stops.length){t.seq=[];t.km=0;t.sec=0;t.poly=null;t.err=null;continue}
+  try{const r=await routeFor(P.dep,t.stops,P.ret,P.auto,t.manual);if(r.dropped.length){t.stops=t.stops.filter(x=>!r.dropped.includes(x));t.load=t.stops.reduce((a,x)=>a+x.sh,0);P.left=r.dropped.concat(P.left)}delete r.dropped;Object.assign(t,r);t.err=null}
+  catch(e){err=err||e;t.seq=t.stops.slice();t.km=0;t.sec=0;t.poly=null;t.legs=null;t.back=null;t.err=e.message||"Traseul nu s-a putut calcula."}}
+ if(RUN!==my)return;
  P.auto=false;renderPlan();drawPlan()
  if(err)plStatus(err.message||"Nu s-a putut calcula traseul.",true);else{const km=P.trucks.reduce((a,t)=>a+(t.km||0),0);const hs=P.trucks.reduce((a,t)=>a+(t.sec||0),0);plStatus(P.trucks.length+" mașini · "+km+" km · "+hm(hs)+" în total · cel mai scurt traseu din hub")}}
 async function planNow(){const z=plZone.value,n=Math.max(1,Math.min(6,+plTr.value||3));const dep=depots()[z];
@@ -396,6 +411,7 @@ plBody.addEventListener("click",async e=>{const b=e.target.closest("button");if(
  if(b.classList.contains("rm")){const t=P.trucks[+b.dataset.t];const seq=t.seq||t.stops;const s=seq[+b.dataset.k];t.stops=t.stops.filter(x=>x!==s);t.load=t.stops.reduce((a,x)=>a+x.sh,0);P.left.unshift(s);t.seq=null;await routeAll()}
  else if(b.classList.contains("ad")){const s=P.left.find(x=>x.o.k===b.dataset.id);if(!s)return;const t=P.trucks[+b.dataset.t];t.stops.push(s);t.load+=s.sh;P.left=P.left.filter(x=>x!==s);
   if(t.load>1.0001)plStatus("Atenție: mașina "+(+b.dataset.t+1)+" e peste capacitate ("+Math.round(t.load*100)+"%).",true);await routeAll()}
+ else if(b.classList.contains("rtry")){await routeAll()}
  else if(b.classList.contains("reo")){const t=P.trucks[+b.dataset.t];t.manual=false;await routeAll()}
  else if(b.classList.contains("addb")){const i=+b.dataset.t;P.pick=P.pick===i?null:i;renderPlan()}
  else if(b.classList.contains("addt")){P.trucks.push({stops:[],load:0});P.pick=P.trucks.length-1;renderPlan()}
