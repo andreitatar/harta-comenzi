@@ -75,8 +75,8 @@ body.locked>*:not(#gate){visibility:hidden}
 #gbtn:disabled{opacity:.5}
 
 #brt{font-size:17px}
-#gmap{position:fixed;inset:0;z-index:20;display:none;background:var(--bg)}
-body.planning #gmap{display:block}
+body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.planning #dsw,body.planning #rf{display:none}
+@media (min-width:900px){body.planning .top{left:440px}}
 #plan{position:fixed;z-index:21;left:0;top:0;bottom:0;width:min(440px,92vw);background:var(--card);color:var(--ink);box-shadow:4px 0 24px rgba(0,0,0,.3);display:flex;flex-direction:column;border-radius:0 16px 16px 0;padding-top:env(safe-area-inset-top)}
 #plan[hidden]{display:none}
 #plan .ph{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}#plan .ph b{font-size:17px;flex:1}
@@ -104,7 +104,7 @@ body.planning #gmap{display:block}
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
 <div id="dsw" role="group" aria-label="Status livrare"><button type="button" data-d="todo">Nelivrate</button><button type="button" data-d="done">Livrate</button><button type="button" data-d="all">Toate</button></div>
-<div id="gmap"></div><div id="plan" hidden><div class="ph"><b>🚚 Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
+<div id="plan" hidden><div class="ph"><b>🚚 Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
 <div class="pc"><label>Zona <select id="plzone"><option value="A">A · plecare Arad</option><option value="B">B · plecare București</option></select></label><label>Mașini <input id="pltr" type="number" min="1" max="6" value="3"></label><label><input id="plret" type="checkbox" checked> retur la depozit</label><button id="plgo" class="bk">Propune rute</button></div>
 <div id="plst"></div><div id="plbody"></div></div>
 <div class="box" id="info"></div>
@@ -277,10 +277,12 @@ function hav(a,b){const R=6371,dLat=(b.lat-a.lat)*Math.PI/180,dLng=(b.lng-a.lng)
 function share(o){const p=String(o.p||"").toUpperCase();if(/GRAND/.test(p))return 1;if(/ECO|GV|DEO/.test(p))return 1/8;
  const m=p.match(/(\d{4,5})/);const l=m?+m[1]:2500;if(l>5000)return 1;if(l>=4500)return 1/4;if(l>=3000)return 1/5;if(l>=2250)return 1/6;return 1/8}
 const pl=document.getElementById("plan"),plBody=document.getElementById("plbody"),plZone=document.getElementById("plzone"),plTr=document.getElementById("pltr"),plRet=document.getElementById("plret");
-let GM=null,gmap=null,gOverlays=[],PLAN=null;
-function loadMaps(){if(GM)return GM;GM=new Promise((res,rej)=>{if(window.google&&google.maps&&google.maps.Map)return res();
- window.__gmReady=()=>res();const s=document.createElement("script");s.src="https://maps.googleapis.com/maps/api/js?key="+encodeURIComponent(MAPS_KEY)+"&libraries=geometry&language=ro&region=RO&loading=async&callback=__gmReady";s.async=true;s.onerror=()=>{GM=null;rej(new Error("Harta Google nu s-a încărcat."))};document.head.appendChild(s)});return GM}
-function clearMap(){gOverlays.forEach(x=>x.setMap(null));gOverlays=[]}
+let PLAN=null;const rtG=el("g",{id:"routes"},document.getElementById("vp"));const RM=[];
+const PJ=ll=>[(ll.lng-20)*KX0,(48.4-ll.lat)*100];
+function decodePoly(str){const out=[];let i=0,lat=0,lng=0;while(i<str.length){for(const w of[0,1]){let r=0,sh=0,b;do{b=str.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32);const d=(r&1)?~(r>>1):(r>>1);if(w)lng+=d;else lat+=d}out.push({lat:lat/1e5,lng:lng/1e5})}return out}
+function scaleRM(){RM.forEach(m=>m.g.setAttribute("transform",`translate(${m.x},${m.y}) scale(${1/k})`))}
+{const _ap=apply;apply=function(){_ap.apply(this,arguments);scaleRM()}}
+function clearMap(){rtG.textContent="";RM.length=0}
 function plStatus(t,err){const e=document.getElementById("plst");e.textContent=t||"";e.className=err?"err":""}
 function plPending(z){return ORDERS.filter(o=>o.z===z&&!o.s&&inMon(o)&&(o.lat!=null||o.x!=null))}
 // group the oldest orders first into trucks, filling each truck with the nearest orders that still fit
@@ -303,14 +305,17 @@ const hm=s=>{const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return (h?h+" 
 function gmapsUrl(dep,seq,ret){const p=s=>s.ll.lat.toFixed(5)+","+s.ll.lng.toFixed(5);const d=dep.lat+","+dep.lng;const last=ret?d:p(seq[seq.length-1]);const wp=(ret?seq:seq.slice(0,-1)).map(p).join("|");
  return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(d)+"&destination="+encodeURIComponent(last)+(wp?"&waypoints="+encodeURIComponent(wp):"")}
 function driverText(i,dep,t,ret){return "Mașina "+(i+1)+" – plecare "+dep.name+"\n"+t.seq.map((s,k)=>(k+1)+". "+s.o.loc+" ("+s.o.j+") – #"+s.o.id+" "+s.o.p+" – "+s.o.c).join("\n")+(ret?"\nÎntoarcere: "+dep.name:"")+(t.km?"\n"+t.km+" km · "+hm(t.sec)+" condus":"")+"\nTraseu: "+gmapsUrl(dep,t.seq,ret)}
-async function drawPlan(){const P=PLAN;if(!P)return;await loadMaps();const dep=P.dep;
- if(!gmap)gmap=new google.maps.Map(document.getElementById("gmap"),{center:{lat:45.9,lng:25},zoom:6.6,mapTypeControl:false,streetViewControl:false,fullscreenControl:false,clickableIcons:false,gestureHandling:"greedy"});
- clearMap();const bounds=new google.maps.LatLngBounds();bounds.extend(dep);
- gOverlays.push(new google.maps.Marker({map:gmap,position:dep,title:"Depozit "+dep.name,label:{text:"D",color:"#fff",fontWeight:"700"},icon:{path:google.maps.SymbolPath.CIRCLE,scale:13,fillColor:"#16241d",fillOpacity:1,strokeColor:"#fff",strokeWeight:2}}));
- P.trucks.forEach((t,i)=>{if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];
-  if(t.poly&&google.maps.geometry){const path=google.maps.geometry.encoding.decodePath(t.poly);gOverlays.push(new google.maps.Polyline({map:gmap,path,strokeColor:col,strokeOpacity:.85,strokeWeight:5}));path.forEach(p=>bounds.extend(p))}
-  (t.seq||t.stops).forEach((s,k)=>{bounds.extend(s.ll);gOverlays.push(new google.maps.Marker({map:gmap,position:s.ll,title:"#"+s.o.id+" "+s.o.loc,label:{text:String(k+1),color:"#fff",fontSize:"12px",fontWeight:"700"},icon:{path:google.maps.SymbolPath.CIRCLE,scale:11,fillColor:col,fillOpacity:1,strokeColor:"#fff",strokeWeight:2}}))})});
- gmap.fitBounds(bounds,innerWidth>=900?{left:470,top:40,right:40,bottom:40}:{left:30,top:40,right:30,bottom:Math.round(innerHeight*.58)})}
+function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.dep;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
+ const mk=(xy,txt,col,r)=>{const g=el("g",{"pointer-events":"none"},rtG);el("circle",{r,fill:col,stroke:"#fff","stroke-width":2},g);const t=el("text",{"text-anchor":"middle",y:4,fill:"#fff","font-size":r>10?12:11,"font-weight":700},g);t.textContent=txt;RM.push({g,x:xy[0],y:xy[1]})};
+ P.trucks.forEach((t,i)=>{if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;
+  let pts=t.poly?decodePoly(t.poly).map(PJ):[PJ(dep)].concat(seq.map(s=>PJ(s.ll))).concat(P.ret?[PJ(dep)]:[]);
+  if(pts.length>1){el("path",{d:"M"+pts.map(p=>p[0].toFixed(2)+","+p[1].toFixed(2)).join("L"),fill:"none",stroke:"#fff","stroke-width":7,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke",opacity:.8},rtG);
+   el("path",{d:"M"+pts.map(p=>p[0].toFixed(2)+","+p[1].toFixed(2)).join("L"),fill:"none",stroke:col,"stroke-width":4,"stroke-linejoin":"round","stroke-linecap":"round","vector-effect":"non-scaling-stroke","stroke-dasharray":t.poly?"":"6 6"},rtG)}
+  pts.forEach(ext)});
+ P.trucks.forEach((t,i)=>{if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];(t.seq||t.stops).forEach((s,k2)=>{const xy=PJ(s.ll);ext(xy);mk(xy,String(k2+1),col,10)})});
+ const d=PJ(dep);ext(d);mk(d,"D","#16241d",12);scaleRM();
+ if(x1<x0)return;const W=innerWidth,H=innerHeight,desk=W>=900;const L=desk?470:20,R=W-(desk?80:70),T=desk?180:175,Bt=desk?H-40:H*.43;
+ const kk=Math.min(40,Math.max(.3,Math.min((R-L)/Math.max(x1-x0,1),(Bt-T)/Math.max(y1-y0,1))));k=kk;tx=(L+R)/2-(x0+x1)/2*k;ty=(T+Bt)/2-(y0+y1)/2*k;apply()}
 function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep=P.dep;let h="";
  P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;
   h+='<div class="trk'+(t.hidden?' off':'')+'"><div class="trh"><i style="background:'+col+'"></i><b>Mașina '+(i+1)+'</b><span>'+seq.length+(seq.length===1?' oprire':' opriri')+' · încărcare '+Math.round(t.load*100)+'%'+(t.km?' · '+t.km+' km · '+hm(t.sec):'')+'</span><button class="tsh" data-t="'+i+'" title="Arată / ascunde pe hartă">'+(t.hidden?'◌':'●')+'</button></div><ol>'+
@@ -322,7 +327,7 @@ function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep
 async function routeAll(){const P=PLAN;plStatus("Google calculează traseele…");let err=null;
  for(const t of P.trucks){if(!t.stops.length){t.seq=[];t.km=0;t.sec=0;t.poly=null;continue}
   try{const r=await routeFor(P.dep,t.stops,P.ret);Object.assign(t,r)}catch(e){err=err||e;t.seq=t.stops.slice();t.km=0;t.sec=0;t.poly=null}}
- renderPlan();try{await drawPlan()}catch(e){err=err||e}
+ renderPlan();drawPlan()
  if(err)plStatus(err.message||"Nu s-a putut calcula traseul.",true);else{const km=P.trucks.reduce((a,t)=>a+(t.km||0),0);plStatus(P.trucks.length+" mașini · "+km+" km în total · ordinea opririlor optimizată de Google")}}
 async function planNow(){const z=plZone.value,n=Math.max(1,Math.min(6,+plTr.value||3));const dep=depots()[z];
  const {trucks,left}=buildTrucks(z,n);PLAN={z,dep,ret:plRet.checked,trucks,left};renderPlan();
@@ -337,8 +342,8 @@ plBody.addEventListener("click",async e=>{const b=e.target.closest("button");if(
  else if(b.classList.contains("cp")){const i=+b.dataset.t;const txt=driverText(i,P.dep,P.trucks[i],P.ret);try{await navigator.clipboard.writeText(txt);plStatus("Lista pentru mașina "+(i+1)+" a fost copiată.")}catch(err){window.prompt?0:0;plStatus("Copierea nu e permisă aici – selectează textul manual.",true)}}
  else if(b.classList.contains("tsh")){const t=P.trucks[+b.dataset.t];t.hidden=!t.hidden;renderPlan();drawPlan()}});
 document.getElementById("plgo").onclick=planNow;
-document.getElementById("brt").onclick=()=>{hide();if(curZ)closeSheet();pl.hidden=false;document.body.classList.add("planning");if(!PLAN)planNow();else drawPlan()};
-document.getElementById("plx").onclick=()=>{pl.hidden=true;document.body.classList.remove("planning")};
+document.getElementById("brt").onclick=()=>{hide();if(curZ)closeSheet();if(typeof D3!=="undefined"&&D3)toggle3d();pl.hidden=false;document.body.classList.add("planning");if(!PLAN)planNow();else drawPlan()};
+document.getElementById("plx").onclick=()=>{pl.hidden=true;document.body.classList.remove("planning");clearMap();fit()};
 
 // ---------- delivered / undelivered switch ----------
 function dfUI(){document.querySelectorAll("#dsw button").forEach(b=>b.classList.toggle("on",b.dataset.d===DF))}dfUI();
