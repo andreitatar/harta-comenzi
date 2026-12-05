@@ -702,13 +702,19 @@ function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()
  function installed(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
  function hidden(){try{return localStorage.getItem("harta-inst-x")==="1"}catch(e){return false}}
  function dismiss(){try{localStorage.setItem("harta-inst-x","1")}catch(e){}bar.hidden=true}
- function showBar(h,s){if(installed()||hidden())return;txt.innerHTML="<b>"+h+"</b>"+s;bar.hidden=false}
+ function showBar(h,s,force){if(installed()||(hidden()&&!force))return;txt.innerHTML="<b>"+h+"</b>"+s;bar.hidden=false}
+ function howTo(){var UA2=navigator.userAgent||"";
+  if(isIOS)return ["Instalare pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”. Dacă ești în Chrome pe iPhone, deschide pagina în Safari."];
+  if(/Android/.test(UA2))return ["Instalare pe Android","Meniul <b style=\"display:inline\">⋮</b> din dreapta sus → „Instalează aplicația” sau „Adaugă la ecranul principal”."];
+  return ["Instalare pe calculator","În bara de adrese, pictograma de instalare (⊕ / ecran cu săgeată) → Instalează. Sau meniul ⋮ → Transmite, salvează și partajează → Instalează."]}
  x.onclick=dismiss;
  function prompt(){if(!DEFP)return;DEFP.prompt();DEFP.userChoice.then(function(c){if(c&&c.outcome==="accepted"){bar.hidden=true;si.hidden=true}DEFP=null})}
- go.onclick=prompt;si.onclick=function(){if(DEFP)prompt();else if(isIOS)showBar("Instalare pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")};
+ go.onclick=prompt;
+ si.onclick=function(){if(DEFP){prompt();return}var h=howTo();go.hidden=true;showBar(h[0],h[1],true)};
+ si.hidden=installed();
  addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFP=e;si.hidden=false;go.hidden=false;showBar("Instalează aplicația","Ca s-o ai ca pictogramă pe ecran, fără browser.")});
  addEventListener("appinstalled",function(){DEFP=null;bar.hidden=true;si.hidden=true;try{localStorage.setItem("harta-inst-x","1")}catch(e){}});
- if(isIOS&&!installed()){si.hidden=false;go.hidden=true;setTimeout(function(){showBar("Instalează pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")},1500)}
+ if(isIOS&&!installed()){go.hidden=true;setTimeout(function(){var h=howTo();showBar(h[0],h[1])},1500)}
 })();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
