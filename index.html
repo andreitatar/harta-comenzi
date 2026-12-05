@@ -288,13 +288,18 @@ function clearMap(){rtG.textContent="";RM.length=0}
 function plStatus(t,err){const e=document.getElementById("plst");e.textContent=t||"";e.className=err?"err":""}
 function plPending(z){return ORDERS.filter(o=>o.z===z&&!o.s&&inMon(o)&&(o.lat!=null||o.x!=null))}
 // group the oldest orders first into trucks, filling each truck with the nearest orders that still fit
-function buildTrucks(z,n){const DEP=depots()[z],RET=plRet.checked,LIMU=limUnits();const left=plPending(z).map(o=>({o,ll:LL(o),sh:share(o),age:wdSince(o)})).sort((a,b)=>b.age-a.age);const trucks=[];
- while(trucks.length<n&&left.length){const seed=left.shift();const t={stops:[seed],load:seed.sh};
-  while(t.load<0.999&&t.stops.length<24){let bi=-1,bd=1e9;for(let i=0;i<left.length;i++){if(t.load+left[i].sh>1.0001)continue;if(LIMU&&estTour(DEP,t.stops.map(x=>x.ll).concat([left[i].ll]),RET)>LIMU)continue;
-    let d=1e9;for(const s of t.stops)d=Math.min(d,hav(s.ll,left[i].ll));d-=Math.min(left[i].age,20)*2;if(d<bd){bd=d;bi=i}}
-   if(bi<0)break;const it=left.splice(bi,1)[0];t.stops.push(it);t.load+=it.sh}
-  trucks.push(t)}
- return {trucks,left}}
+// orders of the same county always ride together; a county splits only if it alone overfills a truck
+function buildTrucks(z,n){const items=plPending(z).map(o=>({o,ll:LL(o),sh:share(o),age:wdSince(o)}));const G={};
+ items.forEach(it=>{const j=it.o.j||"?";(G[j]=G[j]||[]).push(it)});
+ let groups=Object.values(G).map(l=>{l.sort((a,b)=>b.age-a.age);return l});
+ const gsh=g=>g.reduce((a,x)=>a+x.sh,0),gage=g=>Math.max(...g.map(x=>x.age));const trucks=[];
+ while(trucks.length<n&&groups.length){groups.sort((a,b)=>gage(b)-gage(a));const seed=groups[0];const t={stops:[],load:0};
+  const rest=[];seed.forEach(x=>{if(t.load+x.sh<=1.0001){t.stops.push(x);t.load+=x.sh}else rest.push(x)});
+  groups=groups.slice(1);if(rest.length)groups.push(rest);
+  for(;;){let bi=-1,bd=1e9;groups.forEach((g,i)=>{if(t.load+gsh(g)>1.0001)return;let d=1e9;for(const s of t.stops)for(const x of g)d=Math.min(d,hav(s.ll,x.ll));d-=Math.min(gage(g),20)*2;if(d<bd){bd=d;bi=i}});
+   if(bi<0)break;const g=groups.splice(bi,1)[0];g.forEach(x=>{t.stops.push(x);t.load+=x.sh})}
+  if(t.stops.length)trucks.push(t)}
+ const left=[].concat(...groups).sort((a,b)=>b.age-a.age);return {trucks,left}}
 const OPT="km";
 const LIM={km:"",ore:""};try{Object.assign(LIM,JSON.parse(localStorage.getItem("harta-lim")||"{}"))}catch(e){}
 const limV=()=>0;
@@ -342,9 +347,9 @@ function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.
  if(x1<x0)return;const W=innerWidth,H=innerHeight,desk=W>=900;const L=desk?470:20,R=W-(desk?80:70),T=desk?180:175,Bt=desk?H-40:H*.43;
  const kk=Math.min(40,Math.max(.3,Math.min((R-L)/Math.max(x1-x0,1),(Bt-T)/Math.max(y1-y0,1))));k=kk;tx=(L+R)/2-(x0+x1)/2*k;ty=(T+Bt)/2-(y0+y1)/2*k;apply()}
 function pickList(P,i){const t=P.trucks[i];const ref=(t.seq||t.stops).map(x=>x.ll).concat([P.dep]);
- const L=P.left.map(s=>({s,d:Math.min(...ref.map(r=>hav(r,s.ll))),fit:t.load+s.sh<=1.0001})).sort((a,b)=>(b.fit-a.fit)||a.d-b.d);
+ const js=new Set((t.seq||t.stops).map(x=>x.o.j));const L=P.left.map(s=>({s,d:Math.min(...ref.map(r=>hav(r,s.ll))),fit:t.load+s.sh<=1.0001,same:js.has(s.o.j)})).sort((a,b)=>(b.fit-a.fit)||(b.same-a.same)||a.d-b.d);
  if(!L.length)return '<div class="pkl"><p class="pe">Nu mai sunt livrări nealocate în lunile bifate.</p></div>';
- return '<div class="pkl"><div class="pkh">Livrări disponibile · cele mai apropiate de traseu primele</div><ol>'+L.slice(0,60).map(x=>'<li class="'+(x.fit?'':'nofit')+'"><b>'+esc(x.s.o.loc)+'</b> ('+esc(x.s.o.j)+') · #'+esc(x.s.o.id)+' '+esc(x.s.o.p)+'<span>~'+Math.round(x.d)+' km de traseu'+(x.fit?'':' · nu mai încape')+(isLate(x.s.o)?' · <em class="late">⏱ '+wdSince(x.s.o)+' zile lucr.</em>':'')+'</span><button class="ad" data-t="'+i+'" data-id="'+esc(x.s.o.k)+'" title="Adaugă la mașina '+(i+1)+'">+</button></li>').join("")+'</ol></div>'}
+ return '<div class="pkl"><div class="pkh">Livrări disponibile · cele mai apropiate de traseu primele</div><ol>'+L.slice(0,60).map(x=>'<li class="'+(x.fit?'':'nofit')+'"><b>'+esc(x.s.o.loc)+'</b> ('+esc(x.s.o.j)+') · #'+esc(x.s.o.id)+' '+esc(x.s.o.p)+'<span>'+(x.same?'același județ · ':'')+'~'+Math.round(x.d)+' km de traseu'+(x.fit?'':' · nu mai încape')+(isLate(x.s.o)?' · <em class="late">⏱ '+wdSince(x.s.o)+' zile lucr.</em>':'')+'</span><button class="ad" data-t="'+i+'" data-id="'+esc(x.s.o.k)+'" title="Adaugă la mașina '+(i+1)+'">+</button></li>').join("")+'</ol></div>'}
 function delta(t){if(t.pkm==null||!t.km)return '';const dk=t.km-t.pkm,dm=Math.round((t.sec-t.psec)/60);if(!dk&&!dm)return '';const sg=v=>(v>0?'+':'')+v;return ' <em class="dlt">'+sg(dk)+' km, '+sg(dm)+' min față de înainte</em>'}
 function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep=P.dep;let h="";
  P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;const over=t.load>1.0001;
