@@ -79,6 +79,9 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 @media (min-width:900px){body.planning .top{left:440px}}
 #plan{position:fixed;z-index:21;left:0;top:0;bottom:0;width:min(440px,92vw);background:var(--card);color:var(--ink);box-shadow:4px 0 24px rgba(0,0,0,.3);display:flex;flex-direction:column;border-radius:0 16px 16px 0;padding-top:env(safe-area-inset-top)}
 #plan[hidden]{display:none}
+#plan{transition:transform .26s ease}
+#plan.min{transform:translateX(-112%);pointer-events:none}
+#plmin{width:34px;height:34px;border-radius:50%;box-shadow:none;background:var(--land);font-size:17px;line-height:1;cursor:pointer;flex:none}
 #plan .ph{display:flex;align-items:center;gap:8px;padding:12px 14px 6px}#plan .ph b{font-size:17px;flex:1}
 #plan .pc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:4px 14px 8px;font-size:13px;color:var(--mute)}
 #plan select,#plan input[type=number]{font:inherit;font-size:14px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink)}
@@ -96,7 +99,7 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 .tra{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tra a{text-decoration:none}.tra .go{background:#1d6fd8;color:#fff}
 .pkl{margin-top:8px;border-top:1.5px dashed var(--land);padding-top:6px}.pkh{font-size:12px;color:var(--mute);font-weight:600}.pkl li.nofit{opacity:.55}.addb.on{background:var(--ink);color:var(--card)}.dlt{font-style:normal;color:#1d6fd8;font-weight:600}.addt{margin:4px 0 0}
 .trk.lft{border-style:dashed}.late{color:#c0271b;font-style:normal;font-weight:700}.pe{padding:14px;color:var(--mute)}
-@media (max-width:899px){#plan{top:auto;width:100%;height:56%;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);padding-top:0}}
+@media (max-width:899px){#plan.min{transform:translateY(112%)}#plan{top:auto;width:100%;height:56%;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);padding-top:0}}
 
 #instb{position:fixed;z-index:60;left:10px;right:10px;bottom:10px;max-width:430px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.28);padding:11px 12px;display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.35}
 #instb[hidden]{display:none}#instb b{display:block;font-size:14px}#instb .t{flex:1;min-width:0}
@@ -119,7 +122,7 @@ body.planning #bsim{display:block}
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
 <div id="dsw" role="group" aria-label="Status livrare"><button type="button" data-d="todo">Nelivrate</button><button type="button" data-d="done">Livrate</button><button type="button" data-d="all">Toate</button></div>
-<div id="instb" hidden><span class="t"></span><button class="go" type="button">Instalează</button><button class="x" type="button" aria-label="Închide">✕</button></div><div id="plan" hidden><div class="ph"><b>🚚 Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
+<div id="instb" hidden><span class="t"></span><button class="go" type="button">Instalează</button><button class="x" type="button" aria-label="Închide">✕</button></div><div id="plan" hidden><div class="ph"><button id="plmin" title="Ascunde panoul (se redeschide cu butonul 🚚 din dreapta)" aria-label="Ascunde panoul">🚚</button><b>Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
 <div class="pc"><label>Zona <select id="plzone"><option value="A">A · plecare Arad</option><option value="B">B · plecare București</option></select></label><label>Mașini <input id="pltr" type="number" min="1" max="6" value="3"></label><label><input id="plret" type="checkbox" checked> retur la depozit</label><button id="plgo" class="bk">Propune rute</button></div>
 <div id="plst"></div><div id="plbody"></div></div>
 <div class="box" id="info"></div>
@@ -352,6 +355,7 @@ function gmapsUrl(dep,seq,ret){const p=s=>s.ll.lat.toFixed(5)+","+s.ll.lng.toFix
  return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(d)+"&destination="+encodeURIComponent(last)+(wp?"&waypoints="+encodeURIComponent(wp):"")}
 function driverText(i,dep,t,ret){const lg=k=>t.legs&&t.legs[k]?"   "+(k?"de la oprirea "+k:"de la plecare")+": "+Math.round(t.legs[k].km)+" km · "+hm(t.legs[k].sec)+(k?" · cumulat "+Math.round(t.legs[k].ck)+" km · "+hm(t.legs[k].cs):"")+"\n":"";
  return "Mașina "+(i+1)+" – plecare "+dep.name+"\n"+t.seq.map((s,k)=>(k+1)+". "+s.o.loc+" ("+s.o.j+") – #"+s.o.id+" "+s.o.p+" – "+s.o.c+"\n"+lg(k)).join("")+(ret?"Întoarcere: "+dep.name+(t.back?" – "+Math.round(t.back.km)+" km · "+hm(t.back.sec):"")+"\n":"")+(t.km?"\n"+t.km+" km · "+hm(t.sec)+" condus":"")+"\nTraseu: "+gmapsUrl(dep,t.seq,ret)}
+const plMin=()=>pl.classList.contains("min");
 function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.dep;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
  const mk=(xy,txt,col,r)=>{const g=el("g",{"pointer-events":"none"},rtG);el("circle",{r,fill:col,stroke:"#fff","stroke-width":2},g);const t=el("text",{"text-anchor":"middle",y:4,fill:"#fff","font-size":r>10?12:11,"font-weight":700},g);t.textContent=txt;RM.push({g,x:xy[0],y:xy[1]});return g};
  P.trucks.forEach((t,i)=>{if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;
@@ -361,7 +365,7 @@ function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.
   pts.forEach(ext)});
  P.trucks.forEach((t,i)=>{t.mkEls=[];if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];(t.seq||t.stops).forEach((s,k2)=>{const xy=PJ(s.ll);ext(xy);t.mkEls.push(mk(xy,String(k2+1),col,10))})});
  const d=PJ(dep);ext(d);mk(d,"D","#16241d",12);scaleRM();
- if(x1<x0)return;const W=innerWidth,H=innerHeight,desk=W>=900;const L=desk?470:20,R=W-(desk?80:70),T=desk?180:175,Bt=desk?H-40:H*.43;
+ if(x1<x0)return;const W=innerWidth,H=innerHeight,desk=W>=900,mn=plMin();const L=(desk&&!mn)?470:20,R=W-(desk?80:70),T=desk?(mn?60:180):(mn?70:175),Bt=(desk||mn)?H-40:H*.43;
  const kk=Math.min(40,Math.max(.3,Math.min((R-L)/Math.max(x1-x0,1),(Bt-T)/Math.max(y1-y0,1))));k=kk;tx=(L+R)/2-(x0+x1)/2*k;ty=(T+Bt)/2-(y0+y1)/2*k;apply()}
 function pickList(P,i){const t=P.trucks[i];const ref=(t.seq||t.stops).map(x=>x.ll).concat([P.dep]);
  const js=new Set((t.seq||t.stops).map(x=>x.o.j));const L=P.left.map(s=>({s,d:Math.min(...ref.map(r=>hav(r,s.ll))),fit:t.load+s.sh<=1.0001,same:js.has(s.o.j)})).sort((a,b)=>(b.fit-a.fit)||(b.same-a.same)||a.d-b.d);
@@ -413,8 +417,9 @@ async function dropEnd(){if(!DRG)return;const d=DRG;DRG=null;d.li.classList.remo
 plBody.addEventListener("pointerup",dropEnd);plBody.addEventListener("pointercancel",dropEnd);
 document.getElementById("plgo").onclick=planNow;
 
-document.getElementById("brt").onclick=()=>{hide();if(curZ)closeSheet();if(typeof D3!=="undefined"&&D3)toggle3d();pl.hidden=false;document.body.classList.add("planning");if(!PLAN)planNow();else drawPlan()};
-document.getElementById("plx").onclick=()=>{if(window.__stopSim)window.__stopSim();pl.hidden=true;document.body.classList.remove("planning");clearMap();fit()};
+document.getElementById("brt").onclick=()=>{if(!pl.hidden&&plMin()){pl.classList.remove("min");setTimeout(drawPlan,280);return}hide();if(curZ)closeSheet();if(typeof D3!=="undefined"&&D3)toggle3d();pl.hidden=false;document.body.classList.add("planning");if(!PLAN)planNow();else drawPlan()};
+document.getElementById("plmin").onclick=()=>{pl.classList.add("min");setTimeout(drawPlan,280)};
+document.getElementById("plx").onclick=()=>{if(window.__stopSim)window.__stopSim();pl.classList.remove("min");pl.hidden=true;document.body.classList.remove("planning");clearMap();fit()};
 // ---------- simulare: o dubă parcurge traseul și livrează ----------
 (function(){var bs=document.getElementById("bsim");var SIM=null;
  function van(col){var g=el("g",{class:"van"},rtG);
