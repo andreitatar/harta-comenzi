@@ -92,8 +92,9 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 .trh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.trh i{width:14px;height:14px;border-radius:50%;flex:none}.trh span{font-size:12.5px;color:var(--mute);flex:1}
 .trk ol{margin:6px 0 4px;padding-left:22px;font-size:13px}.trk li{margin:5px 0;position:relative;padding-right:30px}.trk li span{display:block;color:var(--mute);font-size:12px}
 .trk li button,.tsh{position:absolute;right:0;top:0;width:26px;height:26px;border-radius:50%;box-shadow:none;background:var(--land);color:var(--ink);font-size:13px;cursor:pointer;padding:0}
-.tsh{position:static}.trk .ad{background:var(--gb);color:#fff;font-size:17px}
+.tsh{position:static}.trk .ad,.pkl .ad{background:var(--gb);color:#fff;font-size:17px}
 .tra{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tra a{text-decoration:none}.tra .go{background:#1d6fd8;color:#fff}
+.pkl{margin-top:8px;border-top:1.5px dashed var(--land);padding-top:6px}.pkh{font-size:12px;color:var(--mute);font-weight:600}.pkl li.nofit{opacity:.55}.addb.on{background:var(--ink);color:var(--card)}.dlt{font-style:normal;color:#1d6fd8;font-weight:600}.addt{margin:4px 0 0}
 .trk.lft{border-style:dashed}.late{color:#c0271b;font-style:normal;font-weight:700}.pe{padding:14px;color:var(--mute)}
 @media (max-width:899px){#plan{top:auto;width:100%;height:56%;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);padding-top:0}}
 </style></head><body class="locked">
@@ -330,15 +331,21 @@ function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.
  const d=PJ(dep);ext(d);mk(d,"D","#16241d",12);scaleRM();
  if(x1<x0)return;const W=innerWidth,H=innerHeight,desk=W>=900;const L=desk?470:20,R=W-(desk?80:70),T=desk?180:175,Bt=desk?H-40:H*.43;
  const kk=Math.min(40,Math.max(.3,Math.min((R-L)/Math.max(x1-x0,1),(Bt-T)/Math.max(y1-y0,1))));k=kk;tx=(L+R)/2-(x0+x1)/2*k;ty=(T+Bt)/2-(y0+y1)/2*k;apply()}
+function pickList(P,i){const t=P.trucks[i];const ref=(t.seq||t.stops).map(x=>x.ll).concat([P.dep]);
+ const L=P.left.map(s=>({s,d:Math.min(...ref.map(r=>hav(r,s.ll))),fit:t.load+s.sh<=1.0001})).sort((a,b)=>(b.fit-a.fit)||a.d-b.d);
+ if(!L.length)return '<div class="pkl"><p class="pe">Nu mai sunt livrări nealocate în lunile bifate.</p></div>';
+ return '<div class="pkl"><div class="pkh">Livrări disponibile · cele mai apropiate de traseu primele</div><ol>'+L.slice(0,60).map(x=>'<li class="'+(x.fit?'':'nofit')+'"><b>'+esc(x.s.o.loc)+'</b> ('+esc(x.s.o.j)+') · #'+esc(x.s.o.id)+' '+esc(x.s.o.p)+'<span>~'+Math.round(x.d)+' km de traseu'+(x.fit?'':' · nu mai încape')+(isLate(x.s.o)?' · <em class="late">⏱ '+wdSince(x.s.o)+' zile lucr.</em>':'')+'</span><button class="ad" data-t="'+i+'" data-id="'+esc(x.s.o.k)+'" title="Adaugă la mașina '+(i+1)+'">+</button></li>').join("")+'</ol></div>'}
+function delta(t){if(t.pkm==null||!t.km)return '';const dk=t.km-t.pkm,dm=Math.round((t.sec-t.psec)/60);if(!dk&&!dm)return '';const sg=v=>(v>0?'+':'')+v;return ' <em class="dlt">'+sg(dk)+' km, '+sg(dm)+' min față de înainte</em>'}
 function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep=P.dep;let h="";
- P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;
-  h+='<div class="trk'+(t.hidden?' off':'')+'"><div class="trh"><i style="background:'+col+'"></i><b>Mașina '+(i+1)+'</b><span>'+seq.length+(seq.length===1?' oprire':' opriri')+' · încărcare '+Math.round(t.load*100)+'%'+(t.km?' · '+t.km+' km · '+hm(t.sec):'')+'</span><button class="tsh" data-t="'+i+'" title="Arată / ascunde pe hartă">'+(t.hidden?'◌':'●')+'</button></div><ol>'+
+ P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;const over=t.load>1.0001;
+  h+='<div class="trk'+(t.hidden?' off':'')+'"><div class="trh"><i style="background:'+col+'"></i><b>Mașina '+(i+1)+'</b><span>'+seq.length+(seq.length===1?' oprire':' opriri')+' · <b class="'+(over?'late':'')+'">încărcare '+Math.round(t.load*100)+'%</b>'+(t.km?' · '+t.km+' km · '+hm(t.sec):'')+delta(t)+'</span><button class="tsh" data-t="'+i+'" title="Arată / ascunde pe hartă">'+(t.hidden?'◌':'●')+'</button></div><ol>'+
    seq.map((s,k)=>'<li><b>'+esc(s.o.loc)+'</b> ('+esc(s.o.j)+') · #'+esc(s.o.id)+' '+esc(s.o.p)+'<span>'+esc(s.o.c)+(isLate(s.o)?' · <em class="late">⏱ '+wdSince(s.o)+' zile lucr.</em>':'')+'</span><button class="rm" data-t="'+i+'" data-k="'+k+'" title="Scoate din mașină">✕</button></li>').join("")+'</ol>'+
-   '<div class="tra"><a class="bk go" target="_blank" rel="noopener" href="'+esc(gmapsUrl(dep,seq,P.ret))+'">Deschide în Google Maps</a><button class="bk cp" data-t="'+i+'">Copiază pentru șofer</button></div></div>'});
- if(P.left.length)h+='<div class="trk lft"><div class="trh"><b>Nelivrate rămase</b><span>'+P.left.length+' comenzi · apasă + ca să adaugi</span></div><ol>'+P.left.slice(0,300).map(s=>'<li><b>'+esc(s.o.loc)+'</b> ('+esc(s.o.j)+') · #'+esc(s.o.id)+' '+esc(s.o.p)+'<span>'+esc(s.o.c)+'</span><button class="ad" data-id="'+esc(s.o.k)+'" title="Adaugă la o mașină">+</button></li>').join("")+'</ol></div>';
+   '<div class="tra"><button class="bk addb'+(P.pick===i?' on':'')+'" data-t="'+i+'">'+(P.pick===i?'Închide lista':'＋ Adaugă livrare')+'</button><a class="bk go" target="_blank" rel="noopener" href="'+esc(gmapsUrl(dep,seq,P.ret))+'">Google Maps</a><button class="bk cp" data-t="'+i+'">Copiază pentru șofer</button></div>'+(P.pick===i?pickList(P,i):'')+'</div>'});
+ if(P.trucks.length)h+='<p class="pe">'+P.left.length+' livrări nealocate în lunile bifate · le adaugi cu „＋ Adaugă livrare” la mașina dorită.</p>';
+ if(P.trucks.length<6&&P.left.length)h+='<button class="bk addt">＋ Încă o mașină</button>';
  if(!P.trucks.length)h='<p class="pe">Nu sunt comenzi nelivrate în zona '+P.z+' pentru lunile alese.</p>';
  plBody.innerHTML=h}
-async function routeAll(){const P=PLAN;plStatus("Google calculează traseele…");let err=null;
+async function routeAll(){const P=PLAN;P.trucks.forEach(t=>{if(t.km){t.pkm=t.km;t.psec=t.sec}});plStatus("Google calculează traseele…");let err=null;
  for(const t of P.trucks){if(!t.stops.length){t.seq=[];t.km=0;t.sec=0;t.poly=null;continue}
   try{const r=await routeFor(P.dep,t.stops,P.ret);Object.assign(t,r)}catch(e){err=err||e;t.seq=t.stops.slice();t.km=0;t.sec=0;t.poly=null}}
  renderPlan();drawPlan()
@@ -349,10 +356,10 @@ async function planNow(){const z=plZone.value,n=Math.max(1,Math.min(6,+plTr.valu
  await routeAll()}
 plBody.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!PLAN)return;const P=PLAN;
  if(b.classList.contains("rm")){const t=P.trucks[+b.dataset.t];const seq=t.seq||t.stops;const s=seq[+b.dataset.k];t.stops=t.stops.filter(x=>x!==s);t.load=t.stops.reduce((a,x)=>a+x.sh,0);P.left.unshift(s);t.seq=null;await routeAll()}
- else if(b.classList.contains("ad")){const s=P.left.find(x=>x.o.k===b.dataset.id);if(!s)return;let best=-1,bd=1e9;
-  P.trucks.forEach((t,i)=>{if(t.load+s.sh>1.0001)return;let d=1e9;for(const x of t.stops)d=Math.min(d,hav(x.ll,s.ll));if(!t.stops.length)d=hav(P.dep,s.ll);if(d<bd){bd=d;best=i}});
-  if(best<0){if(P.trucks.length<6){P.trucks.push({stops:[],load:0});best=P.trucks.length-1}else{plStatus("Nu mai e loc în nicio mașină pentru această comandă.",true);return}}
-  const t=P.trucks[best];t.stops.push(s);t.load+=s.sh;P.left=P.left.filter(x=>x!==s);await routeAll()}
+ else if(b.classList.contains("ad")){const s=P.left.find(x=>x.o.k===b.dataset.id);if(!s)return;const t=P.trucks[+b.dataset.t];t.stops.push(s);t.load+=s.sh;P.left=P.left.filter(x=>x!==s);
+  if(t.load>1.0001)plStatus("Atenție: mașina "+(+b.dataset.t+1)+" e peste capacitate ("+Math.round(t.load*100)+"%).",true);await routeAll()}
+ else if(b.classList.contains("addb")){const i=+b.dataset.t;P.pick=P.pick===i?null:i;renderPlan()}
+ else if(b.classList.contains("addt")){P.trucks.push({stops:[],load:0});P.pick=P.trucks.length-1;renderPlan()}
  else if(b.classList.contains("cp")){const i=+b.dataset.t;const txt=driverText(i,P.dep,P.trucks[i],P.ret);try{await navigator.clipboard.writeText(txt);plStatus("Lista pentru mașina "+(i+1)+" a fost copiată.")}catch(err){window.prompt?0:0;plStatus("Copierea nu e permisă aici – selectează textul manual.",true)}}
  else if(b.classList.contains("tsh")){const t=P.trucks[+b.dataset.t];t.hidden=!t.hidden;renderPlan();drawPlan()}});
 document.getElementById("plgo").onclick=planNow;
