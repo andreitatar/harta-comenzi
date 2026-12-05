@@ -90,7 +90,7 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 #plbody{flex:1;overflow:auto;padding:0 10px 16px}
 .trk{border:1.5px solid var(--land);border-radius:14px;margin:8px 0;padding:8px 10px}.trk.off{opacity:.45}
 .trh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.trh i{width:14px;height:14px;border-radius:50%;flex:none}.trh span{font-size:12.5px;color:var(--mute);flex:1}
-.trk ol{margin:6px 0 4px;padding-left:22px;font-size:13px}.trk li{margin:5px 0;position:relative;padding-right:30px}.trk li span{display:block;color:var(--mute);font-size:12px}
+.trk ol{margin:6px 0 4px;padding-left:22px;font-size:13px}.trk li{margin:5px 0;position:relative;padding-right:30px}.trk li span{display:block;color:var(--mute);font-size:12px}.trk li .tleg{color:var(--ink);opacity:.8;font-size:11.5px;margin-top:1px}.trk li .tleg b{font-weight:700}.back{font-size:12px;color:var(--mute);margin:2px 0 4px 4px}
 .trk li button,.tsh{position:absolute;right:0;top:0;width:26px;height:26px;border-radius:50%;box-shadow:none;background:var(--land);color:var(--ink);font-size:13px;cursor:pointer;padding:0}
 .tsh{position:static}.trk .ad,.pkl .ad{background:var(--gb);color:#fff;font-size:17px}
 .tra{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.tra a{text-decoration:none}.tra .go{background:#1d6fd8;color:#fff}
@@ -330,11 +330,15 @@ async function routeFor(dep,stops,ret,trim){const pts=[{lat:dep.lat,lng:dep.lng}
  const body={origin:P(dep),destination:P(last),intermediates:(ret?seq:seq.slice(0,-1)).map(s=>P(s.ll)),travelMode:"DRIVE",languageCode:"ro",units:"METRIC"};
  const r=await fetch("https://routes.googleapis.com/directions/v2:computeRoutes",{method:"POST",headers:Object.assign({"X-Goog-FieldMask":"routes.distanceMeters,routes.duration,routes.polyline.encodedPolyline"},GKEY),body:JSON.stringify(body)});
  const j=await r.json().catch(()=>({}));if(!r.ok||!j.routes||!j.routes.length)throw new Error((j.error&&j.error.message)||("Google nu a găsit traseul ("+r.status+")"));
- const rt=j.routes[0];return {seq,dropped,km:Math.round((rt.distanceMeters||0)/1000),sec:parseInt(String(rt.duration||"0").replace("s",""))||0,poly:rt.polyline&&rt.polyline.encodedPolyline}}
+ const rt=j.routes[0];
+ const legs=[];let ck=0,cs=0;ord.forEach((v,k)=>{const a=k?ord[k-1]:0;const dk=(M.D[a][v]||0)/1000,ds=M.T[a][v]||0;ck+=dk;cs+=ds;legs.push({km:dk,sec:ds,ck,cs})});
+ const back=ret&&ord.length?{km:(M.D[ord[ord.length-1]][0]||0)/1000,sec:M.T[ord[ord.length-1]][0]||0}:null;
+ return {seq,dropped,legs,back,km:Math.round((rt.distanceMeters||0)/1000),sec:parseInt(String(rt.duration||"0").replace("s",""))||0,poly:rt.polyline&&rt.polyline.encodedPolyline}}
 const hm=s=>{const h=Math.floor(s/3600),m=Math.round((s%3600)/60);return (h?h+" h ":"")+m+" min"};
 function gmapsUrl(dep,seq,ret){const p=s=>s.ll.lat.toFixed(5)+","+s.ll.lng.toFixed(5);const d=dep.lat+","+dep.lng;const last=ret?d:p(seq[seq.length-1]);const wp=(ret?seq:seq.slice(0,-1)).map(p).join("|");
  return "https://www.google.com/maps/dir/?api=1&travelmode=driving&origin="+encodeURIComponent(d)+"&destination="+encodeURIComponent(last)+(wp?"&waypoints="+encodeURIComponent(wp):"")}
-function driverText(i,dep,t,ret){return "Mașina "+(i+1)+" – plecare "+dep.name+"\n"+t.seq.map((s,k)=>(k+1)+". "+s.o.loc+" ("+s.o.j+") – #"+s.o.id+" "+s.o.p+" – "+s.o.c).join("\n")+(ret?"\nÎntoarcere: "+dep.name:"")+(t.km?"\n"+t.km+" km · "+hm(t.sec)+" condus":"")+"\nTraseu: "+gmapsUrl(dep,t.seq,ret)}
+function driverText(i,dep,t,ret){const lg=k=>t.legs&&t.legs[k]?"   "+(k?"de la oprirea "+k:"de la plecare")+": "+Math.round(t.legs[k].km)+" km · "+hm(t.legs[k].sec)+(k?" · cumulat "+Math.round(t.legs[k].ck)+" km · "+hm(t.legs[k].cs):"")+"\n":"";
+ return "Mașina "+(i+1)+" – plecare "+dep.name+"\n"+t.seq.map((s,k)=>(k+1)+". "+s.o.loc+" ("+s.o.j+") – #"+s.o.id+" "+s.o.p+" – "+s.o.c+"\n"+lg(k)).join("")+(ret?"Întoarcere: "+dep.name+(t.back?" – "+Math.round(t.back.km)+" km · "+hm(t.back.sec):"")+"\n":"")+(t.km?"\n"+t.km+" km · "+hm(t.sec)+" condus":"")+"\nTraseu: "+gmapsUrl(dep,t.seq,ret)}
 function drawPlan(){clearMap();const P=PLAN;if(!P||pl.hidden)return;const dep=P.dep;let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;const ext=([x,y])=>{x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y)};
  const mk=(xy,txt,col,r)=>{const g=el("g",{"pointer-events":"none"},rtG);el("circle",{r,fill:col,stroke:"#fff","stroke-width":2},g);const t=el("text",{"text-anchor":"middle",y:4,fill:"#fff","font-size":r>10?12:11,"font-weight":700},g);t.textContent=txt;RM.push({g,x:xy[0],y:xy[1]})};
  P.trucks.forEach((t,i)=>{if(t.hidden)return;const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;
@@ -350,11 +354,13 @@ function pickList(P,i){const t=P.trucks[i];const ref=(t.seq||t.stops).map(x=>x.l
  const js=new Set((t.seq||t.stops).map(x=>x.o.j));const L=P.left.map(s=>({s,d:Math.min(...ref.map(r=>hav(r,s.ll))),fit:t.load+s.sh<=1.0001,same:js.has(s.o.j)})).sort((a,b)=>(b.fit-a.fit)||(b.same-a.same)||a.d-b.d);
  if(!L.length)return '<div class="pkl"><p class="pe">Nu mai sunt livrări nealocate în lunile bifate.</p></div>';
  return '<div class="pkl"><div class="pkh">Livrări disponibile · cele mai apropiate de traseu primele</div><ol>'+L.slice(0,60).map(x=>'<li class="'+(x.fit?'':'nofit')+'"><b>'+esc(x.s.o.loc)+'</b> ('+esc(x.s.o.j)+') · #'+esc(x.s.o.id)+' '+esc(x.s.o.p)+'<span>'+(x.same?'același județ · ':'')+'~'+Math.round(x.d)+' km de traseu'+(x.fit?'':' · nu mai încape')+(isLate(x.s.o)?' · <em class="late">⏱ '+wdSince(x.s.o)+' zile lucr.</em>':'')+'</span><button class="ad" data-t="'+i+'" data-id="'+esc(x.s.o.k)+'" title="Adaugă la mașina '+(i+1)+'">+</button></li>').join("")+'</ol></div>'}
+function legLine(t,k){if(!t.legs||!t.legs[k])return '';const L=t.legs[k];
+ return '<span class="tleg">'+(k?'de la oprirea '+k:'de la plecare')+': <b>'+Math.round(L.km)+' km · '+hm(L.sec)+'</b>'+(k?' · cumulat '+Math.round(L.ck)+' km · '+hm(L.cs):'')+'</span>'}
 function delta(t){if(t.pkm==null||!t.km)return '';const dk=t.km-t.pkm,dm=Math.round((t.sec-t.psec)/60);if(!dk&&!dm)return '';const sg=v=>(v>0?'+':'')+v;return ' <em class="dlt">'+sg(dk)+' km, '+sg(dm)+' min față de înainte</em>'}
 function renderPlan(){const P=PLAN;if(!P){plBody.textContent="";return}const dep=P.dep;let h="";
  P.trucks.forEach((t,i)=>{const col=TRUCK_COL[i%TRUCK_COL.length];const seq=t.seq||t.stops;const over=t.load>1.0001;
   h+='<div class="trk'+(t.hidden?' off':'')+'"><div class="trh"><i style="background:'+col+'"></i><b>Mașina '+(i+1)+'</b><span>'+seq.length+(seq.length===1?' oprire':' opriri')+' · <b class="'+(over?'late':'')+'">încărcare '+Math.round(t.load*100)+'%</b>'+(t.km?' · <b class="'+(limV()&&(OPT==="ore"?t.sec/3600:t.km)>limV()?'late':'')+'">'+t.km+' km · '+hm(t.sec)+'</b>':'')+delta(t)+'</span><button class="tsh" data-t="'+i+'" title="Arată / ascunde pe hartă">'+(t.hidden?'◌':'●')+'</button></div><ol>'+
-   seq.map((s,k)=>'<li><b>'+esc(s.o.loc)+'</b> ('+esc(s.o.j)+') · #'+esc(s.o.id)+' '+esc(s.o.p)+'<span>'+esc(s.o.c)+(isLate(s.o)?' · <em class="late">⏱ '+wdSince(s.o)+' zile lucr.</em>':'')+'</span><button class="rm" data-t="'+i+'" data-k="'+k+'" title="Scoate din mașină">✕</button></li>').join("")+'</ol>'+
+   seq.map((s,k)=>'<li><b>'+esc(s.o.loc)+'</b> ('+esc(s.o.j)+') · #'+esc(s.o.id)+' '+esc(s.o.p)+'<span>'+esc(s.o.c)+(isLate(s.o)?' · <em class="late">⏱ '+wdSince(s.o)+' zile lucr.</em>':'')+'</span>'+legLine(t,k)+'<button class="rm" data-t="'+i+'" data-k="'+k+'" title="Scoate din mașină">✕</button></li>').join("")+'</ol>'+(t.back?'<div class="back">↩ retur '+esc(dep.name)+': '+Math.round(t.back.km)+' km · '+hm(t.back.sec)+'</div>':'')+
    '<div class="tra"><button class="bk addb'+(P.pick===i?' on':'')+'" data-t="'+i+'">'+(P.pick===i?'Închide lista':'＋ Adaugă livrare')+'</button><a class="bk go" target="_blank" rel="noopener" href="'+esc(gmapsUrl(dep,seq,P.ret))+'">Google Maps</a><button class="bk cp" data-t="'+i+'">Copiază pentru șofer</button></div>'+(P.pick===i?pickList(P,i):'')+'</div>'});
  if(P.trucks.length)h+='<p class="pe">'+P.left.length+' livrări nealocate în lunile bifate · le adaugi cu „＋ Adaugă livrare” la mașina dorită.</p>';
  if(P.trucks.length<6&&P.left.length)h+='<button class="bk addt">＋ Încă o mașină</button>';
