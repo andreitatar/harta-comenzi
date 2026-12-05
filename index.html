@@ -97,6 +97,27 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 .pkl{margin-top:8px;border-top:1.5px dashed var(--land);padding-top:6px}.pkh{font-size:12px;color:var(--mute);font-weight:600}.pkl li.nofit{opacity:.55}.addb.on{background:var(--ink);color:var(--card)}.dlt{font-style:normal;color:#1d6fd8;font-weight:600}.addt{margin:4px 0 0}
 .trk.lft{border-style:dashed}.late{color:#c0271b;font-style:normal;font-weight:700}.pe{padding:14px;color:var(--mute)}
 @media (max-width:899px){#plan{top:auto;width:100%;height:56%;border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);padding-top:0}}
+
+#instb{position:fixed;z-index:60;left:10px;right:10px;bottom:10px;max-width:430px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.28);padding:11px 12px;display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.35}
+#instb[hidden]{display:none}#instb b{display:block;font-size:14px}#instb .t{flex:1}
+#instb button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:999px;border:0;cursor:pointer;background:var(--ink);color:var(--card);box-shadow:none}
+#instb .x{background:var(--land);color:var(--ink);width:32px;height:32px;padding:0;font-size:15px;flex:none}
+#sinst[hidden]{display:none}
+
+#instb{position:fixed;z-index:60;left:10px;right:10px;bottom:10px;max-width:430px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.28);padding:11px 12px;display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.35}
+#instb[hidden]{display:none}#instb b{display:block;font-size:14px}#instb .t{flex:1}
+#instb button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:999px;border:0;cursor:pointer;background:var(--ink);color:var(--card);box-shadow:none}
+#instb .x{background:var(--land);color:var(--ink);width:32px;height:32px;padding:0;font-size:15px;flex:none}
+#sinst[hidden]{display:none}
+body.locked>#instb{visibility:visible}
+
+#instb{position:fixed;z-index:60;left:10px;right:10px;bottom:10px;max-width:430px;margin:0 auto;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 6px 28px rgba(0,0,0,.28);padding:11px 12px;display:flex;align-items:center;gap:9px;font-size:13.5px;line-height:1.35}
+#instb[hidden]{display:none}#instb b{display:block;font-size:14px}#instb .t{flex:1;min-width:0}
+#instb button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 12px;border-radius:999px;border:0;cursor:pointer;background:var(--ink);color:var(--card);box-shadow:none;flex:none;white-space:nowrap;width:auto;height:auto}
+#instb .go[hidden]{display:none}
+#instb .x{background:var(--land);color:var(--ink);width:32px;height:32px;padding:0;font-size:15px;flex:none}
+#sinst[hidden]{display:none}
+body.locked>#instb{visibility:visible}
 </style></head><body class="locked">
 <div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div id="gmsg"></div></div></div>
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg></div><svg id="pins3d" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -106,11 +127,11 @@ body.planning #pins,body.planning #pins3d{opacity:.25}body.planning #leg,body.pl
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
 <div id="dsw" role="group" aria-label="Status livrare"><button type="button" data-d="todo">Nelivrate</button><button type="button" data-d="done">Livrate</button><button type="button" data-d="all">Toate</button></div>
-<div id="plan" hidden><div class="ph"><b>🚚 Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
+<div id="instb" hidden><span class="t"></span><button class="go" type="button">Instalează</button><button class="x" type="button" aria-label="Închide">✕</button></div><div id="instb" hidden><span class="t"></span><button class="go" type="button">Instalează</button><button class="x" type="button" aria-label="Închide">✕</button></div><div id="instb" hidden><span class="t"></span><button class="go" type="button">Instalează</button><button class="x" type="button" aria-label="Închide">✕</button></div><div id="plan" hidden><div class="ph"><b>🚚 Planificare rute</b><button id="plx" aria-label="Închide">✕</button></div>
 <div class="pc"><label>Zona <select id="plzone"><option value="A">A · plecare Arad</option><option value="B">B · plecare București</option></select></label><label>Mașini <input id="pltr" type="number" min="1" max="6" value="3"></label><label><input id="plret" type="checkbox" checked> retur la depozit</label><button id="plgo" class="bk">Propune rute</button></div>
 <div id="plst"></div><div id="plbody"></div></div>
 <div class="box" id="info"></div>
-<div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><small id="swho"></small><div class="srow"><button id="ssave">Salvează</button><button id="sclose">Închide</button><button id="sout">Deconectare</button></div></div>
+<div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><small id="swho"></small><div class="srow"><button id="ssave">Salvează</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sclose">Închide</button><button id="sout">Deconectare</button></div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 function boot(__DATA,__CACHED){
@@ -597,5 +618,50 @@ function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()
  if(who)btn.textContent="Continuă ca "+who;
  btn.onclick=async()=>{msg.textContent="Se deschide Google…";btn.disabled=true;
   try{await getToken(true);enter()}catch(e){msg.textContent=e.message||"Nu a mers login-ul.";btn.disabled=false}}})();
+
+// ---------- instalare pe telefon (PWA) ----------
+(function(){var DEFP=null,bar=document.getElementById("instb"),txt=bar.querySelector(".t"),go=bar.querySelector(".go"),x=bar.querySelector(".x"),si=document.getElementById("sinst");
+ var UA=navigator.userAgent||"";var isIOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+ function installed(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
+ function hidden(){try{return localStorage.getItem("harta-inst-x")==="1"}catch(e){return false}}
+ function dismiss(){try{localStorage.setItem("harta-inst-x","1")}catch(e){}bar.hidden=true}
+ function showBar(h,s){if(installed()||hidden())return;txt.innerHTML="<b>"+h+"</b>"+s;bar.hidden=false}
+ x.onclick=dismiss;
+ function prompt(){if(!DEFP)return;DEFP.prompt();DEFP.userChoice.then(function(c){if(c&&c.outcome==="accepted"){bar.hidden=true;si.hidden=true}DEFP=null})}
+ go.onclick=prompt;si.onclick=function(){if(DEFP)prompt();else if(isIOS)showBar("Instalare pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")};
+ addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFP=e;si.hidden=false;go.hidden=false;showBar("Instalează aplicația","Ca s-o ai ca pictogramă pe ecran, fără browser.")});
+ addEventListener("appinstalled",function(){DEFP=null;bar.hidden=true;si.hidden=true;try{localStorage.setItem("harta-inst-x","1")}catch(e){}});
+ if(isIOS&&!installed()){si.hidden=false;go.hidden=true;setTimeout(function(){showBar("Instalează pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")},1500)}
+})();
+
+// ---------- instalare pe telefon (PWA) ----------
+(function(){var DEFP=null,bar=document.getElementById("instb"),txt=bar.querySelector(".t"),go=bar.querySelector(".go"),x=bar.querySelector(".x"),si=document.getElementById("sinst");
+ var UA=navigator.userAgent||"";var isIOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+ function installed(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
+ function hidden(){try{return localStorage.getItem("harta-inst-x")==="1"}catch(e){return false}}
+ function dismiss(){try{localStorage.setItem("harta-inst-x","1")}catch(e){}bar.hidden=true}
+ function showBar(h,s){if(installed()||hidden())return;txt.innerHTML="<b>"+h+"</b>"+s;bar.hidden=false}
+ x.onclick=dismiss;
+ function prompt(){if(!DEFP)return;DEFP.prompt();DEFP.userChoice.then(function(c){if(c&&c.outcome==="accepted"){bar.hidden=true;si.hidden=true}DEFP=null})}
+ go.onclick=prompt;si.onclick=function(){if(DEFP)prompt();else if(isIOS)showBar("Instalare pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")};
+ addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFP=e;si.hidden=false;go.hidden=false;showBar("Instalează aplicația","Ca s-o ai ca pictogramă pe ecran, fără browser.")});
+ addEventListener("appinstalled",function(){DEFP=null;bar.hidden=true;si.hidden=true;try{localStorage.setItem("harta-inst-x","1")}catch(e){}});
+ if(isIOS&&!installed()){si.hidden=false;go.hidden=true;setTimeout(function(){showBar("Instalează pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")},1500)}
+})();
+
+// ---------- instalare pe telefon (PWA) ----------
+(function(){var DEFP=null,bar=document.getElementById("instb"),txt=bar.querySelector(".t"),go=bar.querySelector(".go"),x=bar.querySelector(".x"),si=document.getElementById("sinst");
+ var UA=navigator.userAgent||"";var isIOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);
+ function installed(){try{return matchMedia("(display-mode: standalone)").matches||navigator.standalone===true}catch(e){return false}}
+ function hidden(){try{return localStorage.getItem("harta-inst-x")==="1"}catch(e){return false}}
+ function dismiss(){try{localStorage.setItem("harta-inst-x","1")}catch(e){}bar.hidden=true}
+ function showBar(h,s){if(installed()||hidden())return;txt.innerHTML="<b>"+h+"</b>"+s;bar.hidden=false}
+ x.onclick=dismiss;
+ function prompt(){if(!DEFP)return;DEFP.prompt();DEFP.userChoice.then(function(c){if(c&&c.outcome==="accepted"){bar.hidden=true;si.hidden=true}DEFP=null})}
+ go.onclick=prompt;si.onclick=function(){if(DEFP)prompt();else if(isIOS)showBar("Instalare pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")};
+ addEventListener("beforeinstallprompt",function(e){e.preventDefault();DEFP=e;si.hidden=false;go.hidden=false;showBar("Instalează aplicația","Ca s-o ai ca pictogramă pe ecran, fără browser.")});
+ addEventListener("appinstalled",function(){DEFP=null;bar.hidden=true;si.hidden=true;try{localStorage.setItem("harta-inst-x","1")}catch(e){}});
+ if(isIOS&&!installed()){si.hidden=false;go.hidden=true;setTimeout(function(){showBar("Instalează pe iPhone","Apasă <b style=\"display:inline\">Partajează</b> în bara Safari, apoi „Adaugă la ecranul principal”.")},1500)}
+})();
 if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script></body></html>
