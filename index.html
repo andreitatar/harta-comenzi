@@ -113,6 +113,10 @@ body.locked>#instb{visibility:visible}
 body.planning #bsim{display:block}
 #bsim.on{background:var(--ink);color:var(--card)}
 .van{pointer-events:none}
+
+body.lim .segs{display:none}
+#limn{display:none;font-size:12px;color:var(--mute);line-height:1.35}
+body.lim #limn{display:block}
 </style></head><body class="locked">
 <div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div id="gmsg"></div></div></div>
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg></div><svg id="pins3d" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -126,7 +130,7 @@ body.planning #bsim{display:block}
 <div class="pc"><label>Zona <select id="plzone"><option value="A">A · plecare Arad</option><option value="B">B · plecare București</option></select></label><label>Mașini <input id="pltr" type="number" min="1" max="6" value="3"></label><label><input id="plret" type="checkbox" checked> retur la depozit</label><button id="plgo" class="bk">Propune rute</button></div>
 <div id="plst"></div><div id="plbody"></div></div>
 <div class="box" id="info"></div>
-<div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><small id="swho"></small><div class="srow"><button id="ssave">Salvează</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sclose">Închide</button><button id="sout">Deconectare</button></div></div>
+<div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><label id="suwrap">Tabel utilizatori (link) — coloana A: email, coloana B: complet / limitat<input id="susers" autocomplete="off" spellcheck="false"></label><small id="swho"></small><small id="limn">Acces limitat: vezi doar luna curentă și cea precedentă, fără metoda de încasare și fără valoarea comenzilor deja livrate.</small><div class="srow"><button id="ssave">Salvează</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sclose">Închide</button><button id="sout">Deconectare</button></div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 function boot(__DATA,__CACHED){
@@ -169,7 +173,7 @@ Object.values(groups).sort((a,b)=>b.every(G)-a.every(G)).forEach(list=>{const o=
  g.addEventListener("click",e=>{e.stopPropagation();show(list)});marks.push({g,x:o.x,y:o.y})});
  const V=ORDERS.filter(vis),ng=V.filter(G).length,nl=V.filter(isLate).length;document.getElementById("nl").textContent=nl;document.getElementById("nlw").style.display=nl?"":"none";document.getElementById("ng").textContent=ng;document.getElementById("nn").textContent=V.length-ng;
  document.getElementById("ca").textContent=V.filter(o=>o.z==="A").length;document.getElementById("cb").textContent=V.filter(o=>o.z==="B").length;
- document.getElementById("sub").textContent=(MON.size===0?"Toate lunile "+YEAR:monLabel())+" · "+V.length+" livrări · "+V.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei";
+ document.getElementById("sub").textContent=(MON.size===0?"Toate lunile "+YEAR:monLabel())+" · "+V.length+" livrări · "+valOf(V);
  const sm=f=>{const L=ORDERS.filter(o=>inMon(o)&&inDF(o)&&(f==="all"||(f==="bank")===isBank(o)));return L.length+" · "+L.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei"};
  document.querySelectorAll(".seg").forEach(b=>b.querySelector("small").textContent=sm(b.dataset.f));
  if(typeof apply==="function"&&ready)apply()}
@@ -179,7 +183,7 @@ const lvBtn=o=>'<button class="lv'+(o.s?' done':'')+'" data-i="'+ORDERS.indexOf(
 function toggleLv(b){const o=ORDERS[+b.dataset.i];markRows([o],!o.s,true)}
 document.addEventListener("click",e=>{const b=e.target.closest(".lv");if(b){e.stopPropagation();e.preventDefault();toggleLv(b)}},true);
 const info=document.getElementById("info"),leg=document.getElementById("leg");
-function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+(isLate(o)?' · <b class="late">⏱ '+wdSince(o)+' zile lucr.</b>':'')+' · '+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'<br>'+lvBtn(o)+'</p>').join("");
+function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+(isLate(o)?' · <b class="late">⏱ '+wdSince(o)+' zile lucr.</b>':'')+' · '+payInfo(o)+'<br>'+lvBtn(o)+'</p>').join("");
  info.style.display="block";leg.style.display="none";info.querySelector(".x").onclick=hide}
 function hide(){info.style.display="none";leg.style.display=""}
 const sheet=document.getElementById("sheet"),listEl=document.getElementById("list"),sumEl=document.getElementById("sum");
@@ -187,9 +191,9 @@ const num=o=>/^\d/.test(o.id)?+o.id:1e9;
 let SAVED=null;function mapShift(on){if(typeof apply!=="function")return;const desk=innerWidth>=900;if(on&&desk){if(!SAVED)SAVED=[k,tx,ty];const L=sheet.getBoundingClientRect().right+10,w=svg.clientWidth-L,h=svg.clientHeight;k=Math.min((w-24)/(B.x1-B.x0),(h-160)/(B.y1-B.y0));tx=L+(w-(B.x1+B.x0)*k)/2;ty=60+(h-(B.y1+B.y0)*k)/2;apply()}else if(!on&&SAVED){[k,tx,ty]=SAVED;SAVED=null;apply()}}
 let curZ=null,curL=[];const SEL=new Set();function openSheet(z,keep){if(z!==curZ||!keep)SEL.clear();const sc=keep?listEl.scrollTop:0;curZ=z;hide();const L=ORDERS.map((o,i)=>[o,i]).filter(e=>e[0].z===z&&vis(e[0])).sort((a,b)=>num(a[0])-num(b[0])||a[1]-b[1]).map(e=>e[0]);
  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.z===z));
- sumEl.textContent=(FILT==="bank"?"Bancă · ":FILT==="cash"?"Cash · ":"")+L.length+" comenzi · "+L.reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+" lei · în ordinea intrării";
+ sumEl.textContent=(FILT==="bank"?"Bancă · ":FILT==="cash"?"Cash · ":"")+L.length+" comenzi · "+valOf(L)+" · în ordinea intrării";
  curL=L;const IX=new Map();ORDERS.forEach((o,i)=>IX.set(o,i));[...SEL].forEach(o=>{if(L.indexOf(o)<0)SEL.delete(o)});
- listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+(o.ch==='–'?'':esc(o.ch)+' · ')+esc(o.pay)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
+ listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+payInfo(o)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
  listEl.scrollTop=sc;sheet.classList.add("on");updBulk();mapShift(true);leg.style.display="none";
  listEl.querySelectorAll(".row").forEach(r=>r.onclick=e=>{if(e.target.closest(".n"))return;const o=ORDERS[+r.dataset.i];if(o.x==null)return;closeSheet();k=Math.max(k,k0*3);tx=svg.clientWidth/2-o.x*k;ty=svg.clientHeight*0.4-o.y*k;apply();show(groups[o.x+"_"+o.y])})}
 function closeSheet(){curZ=null;sheet.classList.remove("on");mapShift(false);leg.style.display=""}
@@ -436,6 +440,25 @@ document.getElementById("plgo").onclick=planNow;
 document.getElementById("brt").onclick=()=>{if(!pl.hidden&&plMin()){pl.classList.remove("min");setTimeout(drawPlan,280);return}hide();if(curZ)closeSheet();if(typeof D3!=="undefined"&&D3)toggle3d();pl.hidden=false;document.body.classList.add("planning");if(!PLAN)planNow();else drawPlan()};
 document.getElementById("plmin").onclick=()=>{pl.classList.add("min");setTimeout(drawPlan,280)};
 document.getElementById("plx").onclick=()=>{if(window.__stopSim)window.__stopSim();pl.classList.remove("min");pl.hidden=true;document.body.classList.remove("planning");clearMap();fit()};
+
+// ---------- roluri: acces complet vs acces limitat ----------
+var FULL_USERS=["andrei.tatar@feco.ro","foseptice@gmail.com","dana.gim.feco@gmail.com"];
+var ROLELIM=false;
+function monKey(back){const d=new Date();const x=new Date(d.getFullYear(),d.getMonth()-back,1);return x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")}
+function allowedMon(){return [monKey(0),monKey(1)]}
+var USERS=null;try{USERS=JSON.parse(localStorage.getItem("harta-users")||"null")}catch(e){}
+async function loadUsers(){var id="";try{id=(CFG()||{}).users||""}catch(e){}
+ if(!id){USERS=null;try{localStorage.removeItem("harta-users")}catch(e){}return}
+ try{const r=await api("GET","https://sheets.googleapis.com/v4/spreadsheets/"+id+"/values/A1:B300");const m={};
+  (r.values||[]).forEach(function(row){const e=String(row[0]||"").trim().toLowerCase();if(e.indexOf("@")<0)return;
+   const v=String(row[1]||"").trim().toLowerCase();m[e]=/complet|full|admin|total|tot/.test(v)?"full":"lim"});
+  USERS=m;try{localStorage.setItem("harta-users",JSON.stringify(m))}catch(e){}}catch(e){}}
+function roleSet(){const w=String(WHO||"").toLowerCase().trim();let r=USERS&&USERS[w];
+ if(!r)r=FULL_USERS.indexOf(w)>=0?"full":"lim";
+ ROLELIM=(r!=="full");document.body.classList.toggle("lim",ROLELIM);if(ROLELIM)FILT="all"}
+function roleTrim(){if(!ROLELIM)return;const A=allowedMon();ORDERS=ORDERS.filter(o=>A.indexOf(o.m)>=0)}
+function payInfo(o){const c=(o.ch==="–"?"":esc(o.ch));if(ROLELIM)return c;return c?c+" · "+esc(o.pay):esc(o.pay)}
+function valOf(L){return (ROLELIM?L.filter(o=>!o.s):L).reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+(ROLELIM?" lei de livrat":" lei")}
 // ---------- simulare: o dubă parcurge traseul și livrează ----------
 (function(){var bs=document.getElementById("bsim");var SIM=null;
  function van(col){var g=el("g",{class:"van"},rtG);
@@ -601,7 +624,7 @@ async function refresh(interactive){if(busy)return;busy=true;rfb.classList.add("
   let rows=[];docs.forEach((d,i)=>{rows=rows.concat(parseGrid(d,i,files[i][0]))});
   const known={};ORDERS.forEach(o=>{if(o.x!=null)known[o.k]=o});const oldKeys={};ORDERS.forEach(o=>oldKeys[o.k]=1);
   const res=finalize(rows,LOC,known);let added=0;if(ORDERS.length)res.orders.forEach(o=>{if(!oldKeys[o.k])added++});
-  ORDERS=res.orders;stateAll();buildMonths();regroup();if(info.style.display!=="block")hide();drawPins();if(curZ)openSheet(curZ,true);saveCache();lastLoad=Date.now();
+  ORDERS=res.orders;await loadUsers();roleSet();roleTrim();stateAll();buildMonths();regroup();if(info.style.display!=="block")hide();drawPins();if(curZ)openSheet(curZ,true);saveCache();lastLoad=Date.now();
   const now=new Date();status("Actualizat "+String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0")+" · "+ORDERS.length+" comenzi"+(added?" · "+added+" noi":"")+(res.miss?" · "+res.miss+" nelocalizate":""));
   setTimeout(()=>{if(st.textContent.startsWith("Actualizat"))st.className=""},6000)
  }catch(e){status(errText(e),true)}
@@ -639,11 +662,11 @@ setInterval(()=>{if(document.visibilityState==="visible"&&tokenValid()&&Date.now
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&tokenValid()&&Date.now()-lastLoad>60000)refresh(false)});
 // settings
 const setp=document.getElementById("setp");
-document.getElementById("setb").onclick=()=>{const C=CFG();document.getElementById("sfold").value=C.folder?"https://drive.google.com/drive/folders/"+C.folder:"";document.getElementById("sextra").value=(C.extra||[]).map(id=>"https://docs.google.com/spreadsheets/d/"+id).join("\n");document.getElementById("swho").textContent=WHO?"Conectat: "+WHO:"";setp.hidden=false};
+document.getElementById("setb").onclick=()=>{const C=CFG();document.getElementById("sfold").value=C.folder?"https://drive.google.com/drive/folders/"+C.folder:"";document.getElementById("sextra").value=(C.extra||[]).map(id=>"https://docs.google.com/spreadsheets/d/"+id).join("\n");document.getElementById("susers").value=C.users?"https://docs.google.com/spreadsheets/d/"+C.users:"";document.getElementById("swho").textContent=WHO?"Conectat: "+WHO:"";setp.hidden=false};
 document.getElementById("sclose").onclick=()=>{setp.hidden=true};
 document.getElementById("ssave").onclick=()=>{const fm=document.getElementById("sfold").value.match(/folders\/([\w-]{10,})/)||document.getElementById("sfold").value.trim().match(/^([\w-]{20,})$/);
  const ex=[];document.getElementById("sextra").value.split(/[\s,]+/).forEach(s=>{const m=s.match(/\/d\/([\w-]{20,})/)||s.match(/^([\w-]{20,})$/);if(m&&ex.indexOf(m[1])<0)ex.push(m[1])});
- saveCFG({folder:fm?fm[1]:"",extra:ex});setp.hidden=true;refresh(true)};
+ const um=document.getElementById("susers").value.match(/\/d\/([\w-]{20,})/)||document.getElementById("susers").value.trim().match(/^([\w-]{20,})$/);saveCFG({folder:fm?fm[1]:"",extra:ex,users:um?um[1]:""});setp.hidden=true;refresh(true)};
 document.getElementById("sout").onclick=()=>{logout()};
 
 if(__CACHED)status("Date salvate local · se actualizează…");refresh(false);
