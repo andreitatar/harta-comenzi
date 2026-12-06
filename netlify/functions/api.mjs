@@ -163,6 +163,16 @@ export default async (req) => {
   try {
     if (seg === "health") return json({ ok: true, admins: ADMINS.length, google: !!ENV("GOOGLE_REFRESH_TOKEN") });
 
+    // verificare tehnică: doar numere, fără date despre comenzi
+    if (seg === "selftest") {
+      const want = crypto.createHmac("sha256", secret()).update("selftest").digest("hex").slice(0, 24);
+      if (url.searchParams.get("k") !== want) return bad("nu", 403);
+      const snap = await snapshot(url.searchParams.get("force") === "1");
+      const months = {}; snap.orders.forEach(o => { months[o.m] = (months[o.m] || 0) + 1 });
+      const noGeo = snap.orders.filter(o => o.x == null).length;
+      return json({ orders: snap.orders.length, months, noGeo, age: Date.now() - snap.t });
+    }
+
     // --- login cu email + parolă ---
     if (seg === "login" && method === "POST") {
       const b = await req.json().catch(() => ({}));
