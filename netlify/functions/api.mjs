@@ -115,8 +115,8 @@ async function fileRows(f, i) {
   if (cached) { MEM[key] = cached; return cached.map(r => ({ ...r, _fi: i })) }
   const doc = await gapi(`https://sheets.googleapis.com/v4/spreadsheets/${f.id}?includeGridData=true&fields=${encodeURIComponent(FIELDS)}`);
   const rows = parseGrid(doc, i, f.id);
-  MEM[key] = rows;
-  try { await s.setJSON(key, rows) } catch (e) {}
+  MEM[key] = rows.map(r => ({ ...r }));            // copie curată: finalize() modifică rândurile primite
+  try { await s.setJSON(key, MEM[key]) } catch (e) {}
   return rows;
 }
 async function ordersFor(months, force) {
@@ -189,7 +189,8 @@ export default async (req) => {
       const snap = await ordersFor(url.searchParams.get("all") === "1" ? null : allowedMonths(DEF_PERMS), url.searchParams.get("force") === "1");
       const months = {}; snap.orders.forEach(o => { months[o.m] = (months[o.m] || 0) + 1 });
       const noGeo = snap.orders.filter(o => o.x == null).length;
-      return json({ orders: snap.orders.length, months, noGeo, age: Date.now() - snap.t });
+      const files = (await listFiles()).map(f => f.name);
+      return json({ orders: snap.orders.length, months, noGeo, files, age: Date.now() - snap.t });
     }
 
     // --- login cu email + parolă ---
