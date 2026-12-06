@@ -147,8 +147,10 @@ body.nomark .lv{display:none!important}
 #appout{display:none;font-size:16px}
 body.app #appout{display:block}
 #usmsg{font-size:12.5px;color:var(--mute);min-height:15px}#usmsg.err{color:#c0271b;font-weight:600}
+
+#gmsg b{color:#c0271b;font-size:14.5px;display:block;margin-top:8px;line-height:1.35}
 </style></head><body class="locked">
-<div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div class="orx"><span>sau cu parolă</span></div>
+<div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">GodModeON</button><div class="orx"><span>sau cu parolă</span></div>
 <form id="pwf" autocomplete="on"><input id="pwe" type="email" placeholder="Email" autocomplete="username" required><input id="pwp" type="password" placeholder="Parolă" autocomplete="current-password" required><button type="submit" id="pwb">Intră</button></form><div id="gmsg"></div></div></div>
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg></div><svg id="pins3d" xmlns="http://www.w3.org/2000/svg"></svg>
 <div class="top"><div class="box"><b>Comenzi Zona A + B</b><small id="sub">02.11 – 04.12.2026 · 198 livrări · 693.740 lei</small><div class="pick"><select id="ysel" aria-label="An"></select><div class="mdd"><button type="button" id="mbtn">Toate lunile ▾</button><div id="mpanel" hidden></div></div></div><div class="segs"><button class="seg" data-f="bank"><b>Bancă</b><small></small></button><button class="seg" data-f="cash"><b>Cash</b><small></small></button><button class="seg on" data-f="all"><b>Total</b><small></small></button></div></div>
@@ -764,6 +766,9 @@ function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()
  try{sessionStorage.clear();localStorage.removeItem("harta-cache");localStorage.removeItem("harta-who")}catch(e){}location.reload()}
 
 // ---------- conturi cu email + parolă (prin serverul propriu) ----------
+const GOD="andrei.tatar@feco.ro";
+async function godOut(){try{if(TOK&&window.google&&google.accounts&&google.accounts.oauth2)google.accounts.oauth2.revoke(TOK,()=>{})}catch(e){}
+ TOK=null;TOKEXP=0;WHO="";try{sessionStorage.removeItem("gtok");localStorage.removeItem("harta-who");localStorage.removeItem("harta-cache")}catch(e){}}
 var APPTOK=null,APPUSER=null;
 try{const a=JSON.parse(localStorage.getItem("harta-app")||"null");if(a&&a.token){APPTOK=a.token;APPUSER=a.user}}catch(e){}
 function appSave(a){APPTOK=a?a.token:null;APPUSER=a?a.user:null;try{a?localStorage.setItem("harta-app",JSON.stringify(a)):localStorage.removeItem("harta-app")}catch(e){}}
@@ -783,9 +788,11 @@ async function appLogin(email,pw){const r=await fetch("/api/login",{method:"POST
  initGis().catch(e=>{msg.textContent=e.message});
  if(tokenValid()){enter();return}
  let who="";try{who=localStorage.getItem("harta-who")||""}catch(e){}
- if(who)btn.textContent="Continuă ca "+who;
+ btn.textContent="GodModeON";
  btn.onclick=async()=>{msg.textContent="Se deschide Google…";btn.disabled=true;
-  try{await getToken(true);enter()}catch(e){msg.textContent=e.message||"Nu a mers login-ul.";btn.disabled=false}}})();
+  try{await getToken(true);
+   if(String(WHO||"").toLowerCase().trim()!==GOD){await godOut();msg.innerHTML='<b>You need the key to Heaven to enter</b>';btn.disabled=false;btn.textContent="GodModeON";return}
+   enter()}catch(e){msg.textContent=e.message||"Nu a mers login-ul.";btn.disabled=false}}})();
 
 
 // ---------- administrare utilizatori ----------

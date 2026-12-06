@@ -7,7 +7,7 @@ import path from "node:path";
 import { parseGrid, finalize } from "./lib/parse.mjs";
 
 const ENV = k => process.env[k] || "";
-const ADMINS = (ENV("ADMIN_EMAILS") || "andrei.tatar@feco.ro,foseptice@gmail.com,dana.gim.feco@gmail.com")
+const ADMINS = (ENV("ADMIN_EMAILS") || "andrei.tatar@feco.ro")
   .split(",").map(s => s.trim().toLowerCase()).filter(Boolean);
 const FOLDER = ENV("DRIVE_FOLDER") || "15lOp3gsytkVLPAi1cQN_GzNepzfU6AtQ";
 const EXTRA  = (ENV("DRIVE_EXTRA") || "1PLQ96R0xNR3bXU0N6wjGH1KOl-BID4X1Cj3qtNZew7I").split(",").map(s=>s.trim()).filter(Boolean);
@@ -74,12 +74,24 @@ async function gapi(url, opts = {}) {
   if (!r.ok) { let m = ""; try { m = (await r.json()).error.message } catch (e) {} throw new Error("Google " + r.status + (m ? ": " + m : "")) }
   return r.json();
 }
+const MONN=["ianuarie","februarie","martie","aprilie","mai","iunie","iulie","august","septembrie","octombrie","noiembrie","decembrie"];
 async function listFiles() {
   const q = encodeURIComponent(`'${FOLDER}' in parents and trashed=false and mimeType='application/vnd.google-apps.spreadsheet'`);
   const j = await gapi(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id,name,modifiedTime)&pageSize=200&orderBy=modifiedTime`);
-  const files = (j.files || []).filter(f => /comenzi/i.test(f.name) && !/^copie/i.test(f.name)).map(f => [f.id, f.name]);
-  for (const id of EXTRA) if (!files.some(f => f[0] === id)) files.push([id, "extra"]);
+  const files = (j.files || []).filter(f => /comenzi/i.test(f.name) && !/^copie/i.test(f.name)).map(f => ({ id: f.id, name: f.name, mt: f.modifiedTime || "" }));
+  for (const id of EXTRA) if (!files.some(f => f.id === id)) files.push({ id, name: "extra", mt: "" });
   return files;
+}
+// un fișier acoperă o lună dacă numele o spune; fișierele fără lună în nume se citesc mereu
+function fileCovers(f, months) {
+  if (!months) return true;
+  const n = f.name.toLowerCase();
+  const hit = MONN.some(m => n.includes(m));
+  if (!hit) return true;
+  return months.some(mk => {
+    const [y, mm] = mk.split("-");
+    return n.includes(MONN[+mm - 1]) && (n.includes(y) || !/20\d\d/.test(n));
+  });
 }
 let LOC = null;
 function loc() {
@@ -87,33 +99,40 @@ function loc() {
   const here = path.dirname(new URL(import.meta.url).pathname);
   const tries = ["public/loc.json", "loc.json",
     path.join(process.cwd(), "public/loc.json"), path.join(process.cwd(), "loc.json"),
-    path.join(here, "loc.json"), path.join(here, "../../public/loc.json"), path.join(here, "../../../public/loc.json")];
+    path.join(here, "loc.json"), path.join(here, "lib/loc.json"),
+    path.join(here, "../../public/loc.json"), path.join(here, "../../../public/loc.json")];
   for (const f of tries) { try { LOC = JSON.parse(fs.readFileSync(f, "utf8")); return LOC } catch (e) {} }
   throw new Error("loc.json lipsește din pachetul serverului");
 }
-async function buildSnapshot() {
+// rândurile unui fișier, ținute în cache după data ultimei modificări
+const MEM = {};
+async function fileRows(f, i) {
+  const key = "f_" + f.id + "_" + (f.mt || "x").replace(/[^0-9A-Za-z]/g, "");
+  if (MEM[key]) return MEM[key].map(r => ({ ...r, _fi: i }));
+  const s = store();
+  let cached = null;
+  try { cached = await s.get(key, { type: "json" }) } catch (e) {}
+  if (cached) { MEM[key] = cached; return cached.map(r => ({ ...r, _fi: i })) }
+  const doc = await gapi(`https://sheets.googleapis.com/v4/spreadsheets/${f.id}?includeGridData=true&fields=${encodeURIComponent(FIELDS)}`);
+  const rows = parseGrid(doc, i, f.id);
+  MEM[key] = rows;
+  try { await s.setJSON(key, rows) } catch (e) {}
+  return rows;
+}
+async function ordersFor(months, force) {
   const files = await listFiles();
+  const need = files.filter(f => fileCovers(f, months));
   let rows = [];
-  for (let i = 0; i < files.length; i++) {
-    const doc = await gapi(`https://sheets.googleapis.com/v4/spreadsheets/${files[i][0]}?includeGridData=true&fields=${encodeURIComponent(FIELDS)}`);
-    rows = rows.concat(parseGrid(doc, i, files[i][0]));
+  for (let i = 0; i < need.length; i++) {
+    if (force) { const k = "f_" + need[i].id + "_" + (need[i].mt || "x").replace(/[^0-9A-Za-z]/g, ""); delete MEM[k]; try { await store().delete(k) } catch (e) {} }
+    rows = rows.concat(await fileRows(need[i], files.indexOf(need[i])));
   }
   const res = finalize(rows, loc(), null);
   return { t: Date.now(), orders: res.orders };
 }
-async function snapshot(force) {
-  const s = store();
-  let snap = null;
-  try { snap = await s.get("snap", { type: "json" }) } catch (e) {}
-  if (!force && snap && Date.now() - snap.t < SNAP_TTL) return snap;
-  try {
-    const fresh = await buildSnapshot();
-    try { await s.setJSON("snap", fresh) } catch (e) {}
-    return fresh;
-  } catch (e) {
-    if (snap) return snap;
-    throw e;
-  }
+async function dropCache(fileId) {
+  for (const k of Object.keys(MEM)) if (k.startsWith("f_" + fileId)) delete MEM[k];
+  try { const s = store(); const list = await s.list({ prefix: "f_" + fileId }); for (const b of (list.blobs || [])) await s.delete(b.key) } catch (e) {}
 }
 
 // ---------- utilizatori ----------
@@ -167,7 +186,7 @@ export default async (req) => {
     if (seg === "selftest") {
       const want = crypto.createHmac("sha256", secret()).update("selftest").digest("hex").slice(0, 24);
       if (url.searchParams.get("k") !== want) return bad("nu", 403);
-      const snap = await snapshot(url.searchParams.get("force") === "1");
+      const snap = await ordersFor(url.searchParams.get("all") === "1" ? null : allowedMonths(DEF_PERMS), url.searchParams.get("force") === "1");
       const months = {}; snap.orders.forEach(o => { months[o.m] = (months[o.m] || 0) + 1 });
       const noGeo = snap.orders.filter(o => o.x == null).length;
       return json({ orders: snap.orders.length, months, noGeo, age: Date.now() - snap.t });
@@ -199,7 +218,7 @@ export default async (req) => {
       const U = await users(), u = U[ses.e];
       if (!u) return bad("Contul nu mai există.", 401);
       const perms = { ...DEF_PERMS, ...(u.perms || {}) };
-      const snap = await snapshot(url.searchParams.get("force") === "1");
+      const snap = await ordersFor(allowedMonths(perms), url.searchParams.get("force") === "1");
       return json({ t: snap.t, user: { email: ses.e, name: u.name || "", perms }, orders: applyPerms(snap.orders, perms) });
     }
 
@@ -214,12 +233,12 @@ export default async (req) => {
       const b = await req.json().catch(() => ({}));
       const keys = Array.isArray(b.keys) ? b.keys : [];
       const value = !!b.value;
-      const snap = await snapshot(false);
+      const snap = await ordersFor(allowedMonths(perms), false);
       const mine = applyPerms(snap.orders, perms).filter(o => keys.indexOf(o.k) >= 0);
       if (!mine.length) return bad("Comenzile nu au fost găsite.", 404);
       const done = await markOrders(mine, value);
-      const fresh = await buildSnapshot();
-      try { await store().setJSON("snap", fresh) } catch (e) {}
+      for (const fid of [...new Set(mine.map(o => o.f))]) await dropCache(fid);
+      const fresh = await ordersFor(allowedMonths(perms), false);
       return json({ done, t: fresh.t, orders: applyPerms(fresh.orders, perms) });
     }
 
