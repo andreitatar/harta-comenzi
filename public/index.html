@@ -117,11 +117,42 @@ body.planning #bsim{display:block}
 body.lim .segs{display:none}
 #limn{display:none;font-size:12px;color:var(--mute);line-height:1.35}
 body.lim #limn{display:block}
+
+.orx{display:flex;align-items:center;gap:8px;margin:14px 0 10px;color:var(--mute);font-size:12px}
+.orx:before,.orx:after{content:"";height:1px;background:var(--land);flex:1}
+#pwf{display:flex;flex-direction:column;gap:8px}
+#pwf input{font:inherit;font-size:15px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink)}
+#pwb{width:100%;height:auto;padding:12px;border-radius:12px;font-size:15px;font-weight:600;background:var(--land);color:var(--ink);box-shadow:none;cursor:pointer}
+#pwb:disabled{opacity:.5}
+body.app .segs,body.app #setb{display:none}
+body.noroutes #brt,body.noroutes #bsim{display:none!important}
+body.nomark .lv{display:none!important}
+.ctl{display:block;color:var(--mute);font-size:12px;margin-top:1px}
+#usp{position:fixed;z-index:31;left:10px;right:10px;top:60px;bottom:60px;max-width:560px;margin:auto;overflow:auto;display:flex;flex-direction:column;gap:10px}
+#usp[hidden]{display:none}
+#usp h4{margin:0;font-size:15px}
+.ur{border:1.5px solid var(--land);border-radius:12px;padding:8px 10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ur b{font-size:14px}.ur small{color:var(--mute);font-size:12px;flex:1;min-width:120px}
+.ur button{width:auto;height:auto;padding:6px 10px;font-size:12px;font-weight:600;border-radius:999px;background:var(--land);color:var(--ink);box-shadow:none;cursor:pointer}
+.ur .del{color:#c0271b}
+#usf{border:1.5px dashed var(--land);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:9px}
+#usf input[type=text],#usf input[type=email],#usf input[type=password]{font:inherit;font-size:14px;padding:9px;border-radius:10px;border:1.5px solid var(--land);background:var(--bg);color:var(--ink)}
+.pg{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}
+.pg>span{color:var(--mute);min-width:96px}
+.pg label{display:inline-flex;align-items:center;gap:5px;background:var(--land);padding:6px 10px;border-radius:999px;cursor:pointer}
+.pg label.on{background:var(--ink);color:var(--card)}
+.pg input{accent-color:currentColor;margin:0}
+#usadd{width:auto;height:auto;padding:9px 14px;border-radius:999px;font-size:14px;font-weight:600;background:var(--ink);color:var(--card);box-shadow:none;cursor:pointer;margin-top:6px;display:inline-block}
+#usadd[hidden]{display:none}
+#appout{display:none;font-size:16px}
+body.app #appout{display:block}
+#usmsg{font-size:12.5px;color:var(--mute);min-height:15px}#usmsg.err{color:#c0271b;font-weight:600}
 </style></head><body class="locked">
-<div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div id="gmsg"></div></div></div>
+<div id="gate"><div id="gform"><b>Comenzi fECO – hartă</b><small>Conectează-te cu contul Google care are acces la tabelele de comenzi. Tabelele rămân private.</small><button type="button" id="gbtn">Conectează-te cu Google</button><div class="orx"><span>sau cu parolă</span></div>
+<form id="pwf" autocomplete="on"><input id="pwe" type="email" placeholder="Email" autocomplete="username" required><input id="pwp" type="password" placeholder="Parolă" autocomplete="current-password" required><button type="submit" id="pwb">Intră</button></form><div id="gmsg"></div></div></div>
 <div id="stage"><svg id="map" xmlns="http://www.w3.org/2000/svg"><g id="vp"><g id="land"></g><g id="hubs"></g><g id="pins"></g></g></svg></div><svg id="pins3d" xmlns="http://www.w3.org/2000/svg"></svg>
 <div class="top"><div class="box"><b>Comenzi Zona A + B</b><small id="sub">02.11 – 04.12.2026 · 198 livrări · 693.740 lei</small><div class="pick"><select id="ysel" aria-label="An"></select><div class="mdd"><button type="button" id="mbtn">Toate lunile ▾</button><div id="mpanel" hidden></div></div></div><div class="segs"><button class="seg" data-f="bank"><b>Bancă</b><small></small></button><button class="seg" data-f="cash"><b>Cash</b><small></small></button><button class="seg on" data-f="all"><b>Total</b><small></small></button></div></div>
-<div class="btns"><button id="fs" aria-label="Fullscreen">⛶</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rs" aria-label="Reset">⌂</button><button id="setb" aria-label="Setări">⚙</button><button id="b3d" title="Vedere 3D (Shift + trage = rotește)">3D</button><button id="brt" title="Planificare rute" aria-label="Planificare rute">🚚</button><button id="bsim" title="Simulează livrările pe traseu" aria-label="Simulare livrări">▶</button></div></div>
+<div class="btns"><button id="fs" aria-label="Fullscreen">⛶</button><button id="zi" aria-label="Zoom in">+</button><button id="zo" aria-label="Zoom out">−</button><button id="rs" aria-label="Reset">⌂</button><button id="setb" aria-label="Setări">⚙</button><button id="appout" title="Ieși din cont" aria-label="Ieși din cont">⎋</button><button id="b3d" title="Vedere 3D (Shift + trage = rotește)">3D</button><button id="brt" title="Planificare rute" aria-label="Planificare rute">🚚</button><button id="bsim" title="Simulează livrările pe traseu" aria-label="Simulare livrări">▶</button></div></div>
 <div class="leg" id="leg"><span class="key"><i style="background:var(--ga)"></i>verde A<i style="background:var(--gb);margin-left:12px"></i>verde B · <span id="ng">1155</span> livrate · <span id="nn">1543</span> nelivrate<span id="nlw"> · <b class="latek" id="nl"></b> întârziate &gt;7 zile lucr.</span></span><span class="chip" data-z="A"><i style="background:var(--za)"></i><b>Zona A</b> · <span id="ca">92</span> ›</span><span class="chip" data-z="B"><i style="background:var(--zb)"></i><b>Zona B</b> · <span id="cb">106</span> ›</span><button id="rfb" title="Actualizează din Google Sheets">⟳ Actualizare</button></div>
 <div id="sheet"><div class="sh"><span class="tab" data-z="A">Zona A</span><span class="tab" data-z="B">Zona B</span><button class="x" id="shx">✕</button></div><div class="sum" id="sum"></div><div class="bulk"><label><input type="checkbox" id="ckall"> Selectează toate</label><button type="button" class="bk" id="bl" disabled>✓ Livrat</button><button type="button" class="bk" id="bn" disabled>↺ Nelivrat</button><span class="bz"><label class="zl zA"><input type="checkbox" class="zk" value="A">A</label><label class="zl zB"><input type="checkbox" class="zk" value="B">B</label><button type="button" class="bk ba" id="ba">Toate livrate</button></span></div><div id="list"></div></div>
 <div id="rf"><span id="st"></span></div>
@@ -130,7 +161,7 @@ body.lim #limn{display:block}
 <div class="pc"><label>Zona <select id="plzone"><option value="A">A · plecare Arad</option><option value="B">B · plecare București</option></select></label><label>Mașini <input id="pltr" type="number" min="1" max="6" value="3"></label><label><input id="plret" type="checkbox" checked> retur la depozit</label><button id="plgo" class="bk">Propune rute</button></div>
 <div id="plst"></div><div id="plbody"></div></div>
 <div class="box" id="info"></div>
-<div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><label id="suwrap">Tabel utilizatori (link) — coloana A: email, coloana B: complet / limitat<input id="susers" autocomplete="off" spellcheck="false"></label><small id="swho"></small><small id="limn">Acces limitat: vezi doar luna curentă și cea precedentă, fără metoda de încasare și fără valoarea comenzilor deja livrate.</small><div class="srow"><button id="ssave">Salvează</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sclose">Închide</button><button id="sout">Deconectare</button></div></div>
+<div id="usp" class="box" hidden><h4>👥 Utilizatori cu parolă</h4><div id="uslist"></div><div id="usf"></div><div id="usmsg"></div><div class="srow"><button id="usx">Închide</button></div></div><div id="setp" class="box" hidden><b>Setări</b><label>Folderul cu tabelele lunare (link Google Drive)<input id="sfold" autocomplete="off" spellcheck="false"></label><label>Alte tabele, câte un link pe rând (de ex. fișierul lunii curente)<textarea id="sextra" rows="3" spellcheck="false"></textarea></label><label id="suwrap">Tabel utilizatori (link) — coloana A: email, coloana B: complet / limitat<input id="susers" autocomplete="off" spellcheck="false"></label><small id="swho"></small><small id="limn">Acces limitat: vezi doar luna curentă și cea precedentă, fără metoda de încasare și fără valoarea comenzilor deja livrate.</small><div class="srow"><button id="ssave">Salvează</button><button id="sinst" hidden type="button">📲 Instalează aplicația</button><button id="sclose">Închide</button><button id="susb">👥 Utilizatori</button><button id="sout">Deconectare</button></div></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 function boot(__DATA,__CACHED){
@@ -183,7 +214,7 @@ const lvBtn=o=>'<button class="lv'+(o.s?' done':'')+'" data-i="'+ORDERS.indexOf(
 function toggleLv(b){const o=ORDERS[+b.dataset.i];markRows([o],!o.s,true)}
 document.addEventListener("click",e=>{const b=e.target.closest(".lv");if(b){e.stopPropagation();e.preventDefault();toggleLv(b)}},true);
 const info=document.getElementById("info"),leg=document.getElementById("leg");
-function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+(isLate(o)?' · <b class="late">⏱ '+wdSince(o)+' zile lucr.</b>':'')+' · '+payInfo(o)+'<br>'+lvBtn(o)+'</p>').join("");
+function show(list){lastInfo=list;const o=list[0];info.innerHTML='<button class="x">✕</button><h3>'+esc(o.loc)+' ('+esc(o.j)+') · Zona '+esc(o.z)+'</h3>'+list.map(o=>'<p><b style="color:var(--ink)">'+dot(o)+(/^\d/.test(o.id)?'#':'')+esc(o.id)+' · '+esc(o.p)+'</b> · '+o.t.toLocaleString("ro-RO")+' lei<br>'+esc(o.c)+' · '+esc(o.d)+(isLate(o)?' · <b class="late">⏱ '+wdSince(o)+' zile lucr.</b>':'')+' · '+payInfo(o)+'<br>'+contactLine(o)+'<br>'+lvBtn(o)+'</p>').join("");
  info.style.display="block";leg.style.display="none";info.querySelector(".x").onclick=hide}
 function hide(){info.style.display="none";leg.style.display=""}
 const sheet=document.getElementById("sheet"),listEl=document.getElementById("list"),sumEl=document.getElementById("sum");
@@ -193,7 +224,7 @@ let curZ=null,curL=[];const SEL=new Set();function openSheet(z,keep){if(z!==curZ
  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x.dataset.z===z));
  sumEl.textContent=(FILT==="bank"?"Bancă · ":FILT==="cash"?"Cash · ":"")+L.length+" comenzi · "+valOf(L)+" · în ordinea intrării";
  curL=L;const IX=new Map();ORDERS.forEach((o,i)=>IX.set(o,i));[...SEL].forEach(o=>{if(L.indexOf(o)<0)SEL.delete(o)});
- listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+payInfo(o)+'</span></div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
+ listEl.innerHTML=L.map((o,i)=>'<div class="row" data-i="'+IX.get(o)+'"><div class="n"><input type="checkbox" class="ck" data-i="'+IX.get(o)+'"'+(SEL.has(o)?' checked':'')+'><span>'+(i+1)+'</span></div><div class="m"><b>'+dot(o)+(/^\d/.test(o.id)?"#":"")+esc(o.id)+' · '+esc(o.p)+'</b><span>'+esc(o.loc)+' ('+esc(o.j)+') · '+esc(o.c)+(o.x==null?' · <em>nelocalizată</em>':'')+'</span><span>'+payInfo(o)+'</span>'+contactLine(o)+'</div><div class="v">'+o.t.toLocaleString("ro-RO")+' lei<span>'+esc(o.d)+'</span>'+(isLate(o)?'<span class="late">⏱ '+wdSince(o)+' zile lucr.</span>':'')+lvBtn(o)+'</div></div>').join("");
  listEl.scrollTop=sc;sheet.classList.add("on");updBulk();mapShift(true);leg.style.display="none";
  listEl.querySelectorAll(".row").forEach(r=>r.onclick=e=>{if(e.target.closest(".n"))return;const o=ORDERS[+r.dataset.i];if(o.x==null)return;closeSheet();k=Math.max(k,k0*3);tx=svg.clientWidth/2-o.x*k;ty=svg.clientHeight*0.4-o.y*k;apply();show(groups[o.x+"_"+o.y])})}
 function closeSheet(){curZ=null;sheet.classList.remove("on");mapShift(false);leg.style.display=""}
@@ -441,6 +472,26 @@ document.getElementById("brt").onclick=()=>{if(!pl.hidden&&plMin()){pl.classList
 document.getElementById("plmin").onclick=()=>{pl.classList.add("min");setTimeout(drawPlan,280)};
 document.getElementById("plx").onclick=()=>{if(window.__stopSim)window.__stopSim();pl.classList.remove("min");pl.hidden=true;document.body.classList.remove("planning");clearMap();fit()};
 
+
+// ---------- modul server: datele vin filtrate de pe server ----------
+const SRV=()=>!!APPTOK;
+function hhmm(){const n=new Date();return String(n.getHours()).padStart(2,"0")+":"+String(n.getMinutes()).padStart(2,"0")}
+function permUI(){const p=(APPUSER&&APPUSER.perms)||null;if(!p)return;
+ document.body.classList.toggle("noroutes",!p.routes);document.body.classList.toggle("nomark",!p.mark);document.body.classList.add("lim")}
+async function srvCall(path,opts){const o=opts||{};o.headers=Object.assign({"content-type":"application/json"},o.headers||{},{Authorization:"Bearer "+APPTOK});
+ const r=await fetch(path,o);const j=await r.json().catch(()=>({}));
+ if(r.status===401){appLogout();throw new Error("Sesiune expirată")}
+ if(!r.ok)throw new Error(j.error||("Eroare "+r.status));return j}
+async function srvRefresh(force){try{status("Se încarcă comenzile…");
+  const j=await srvCall("/api/orders"+(force?"?force=1":""));
+  if(j.user){APPUSER=j.user;try{const a=JSON.parse(localStorage.getItem("harta-app")||"{}");a.user=j.user;localStorage.setItem("harta-app",JSON.stringify(a))}catch(e){}}
+  permUI();ORDERS=j.orders;stateAll();buildMonths();regroup();if(info.style.display!=="block")hide();drawPins();if(curZ)openSheet(curZ,true);
+  lastLoad=Date.now();status("Actualizat "+hhmm()+" · "+ORDERS.length+" comenzi")}
+ catch(e){status(e.message||"Nu am putut încărca datele.",true)}}
+async function srvMark(list,value){try{status("Se salvează…");
+  const j=await srvCall("/api/mark",{method:"POST",body:JSON.stringify({keys:list.map(o=>o.k),value:!!value})});
+  ORDERS=j.orders;stateAll();buildMonths();regroup();drawPins();if(curZ)openSheet(curZ,true);status("Salvat "+hhmm())}
+ catch(e){status(e.message||"Nu am putut salva.",true)}}
 // ---------- roluri: acces complet vs acces limitat ----------
 var FULL_USERS=["andrei.tatar@feco.ro","foseptice@gmail.com","dana.gim.feco@gmail.com"];
 var ROLELIM=false;
@@ -457,6 +508,7 @@ function roleSet(){const w=String(WHO||"").toLowerCase().trim();let r=USERS&&USE
  if(!r)r=FULL_USERS.indexOf(w)>=0?"full":"lim";
  ROLELIM=(r!=="full");document.body.classList.toggle("lim",ROLELIM);if(ROLELIM)FILT="all"}
 function roleTrim(){if(!ROLELIM)return;const A=allowedMon();ORDERS=ORDERS.filter(o=>A.indexOf(o.m)>=0)}
+function contactLine(o){return (o.tel||o.addr)?'<span class="ctl">'+(o.tel?'📞 '+esc(o.tel):'')+(o.tel&&o.addr?' · ':'')+(o.addr?esc(o.addr):'')+'</span>':''}
 function payInfo(o){const c=(o.ch==="–"?"":esc(o.ch));if(ROLELIM)return c;return c?c+" · "+esc(o.pay):esc(o.pay)}
 function valOf(L){return (ROLELIM?L.filter(o=>!o.s):L).reduce((s,o)=>s+o.t,0).toLocaleString("ro-RO")+(ROLELIM?" lei de livrat":" lei")}
 // ---------- simulare: o dubă parcurge traseul și livrează ----------
@@ -584,7 +636,7 @@ function parseGrid(doc,fi,fileId){const out=[];const dated=[];
    return x.formattedValue!=null&&x.formattedValue!==""?x.formattedValue:null};
   const fv=(r,c)=>{const x=c<0?null:cell(r,c);return x&&x.formattedValue!=null?String(x.formattedValue):""};
   const H={};const hr=(rows[0]&&rows[0].values)||[];hr.forEach((x,c)=>{const v=val(0,c);if(v!=null&&c<=20)H[String(v).trim()]=c});
-  const col=n=>(n in H)?H[n]:-1;const cZ=col("Zona"),cC=col("Client"),cD=col("Data Comenzii"),cCh=col("CANAL"),cP=col("Produse"),cT=col("Total [RON]"),cPay=col("Metoda plata"),cJ=col("Judet"),cL=col("Localitate"),cA=col("Adresa Livrare"),cO=col("Observatii");
+  const col=n=>(n in H)?H[n]:-1;const cZ=col("Zona"),cC=col("Client"),cD=col("Data Comenzii"),cCh=col("CANAL"),cP=col("Produse"),cT=col("Total [RON]"),cPay=col("Metoda plata"),cJ=col("Judet"),cL=col("Localitate"),cA=col("Adresa Livrare"),cO=col("Observatii"),cTel=col("Telefon");
   if(cZ<0||cC<0)return;const sk=s.y+s.mo+s.d;const w=Math.max(13,...Object.values(H).map(c=>c+1));
   for(let r=1;r<rows.length;r++){const client=val(r,cC),z=String(val(r,cZ)||"").trim().toUpperCase();if(client==null||(z!=="A"&&z!=="B"))continue;
    let rgb="";for(const c of [0,cC,cZ]){const x=cell(r,c);const bg=x&&x.effectiveFormat&&x.effectiveFormat.backgroundColor;const h=hex(bg);if(h&&h!=="FFFFFF"){rgb=h;break}}
@@ -594,7 +646,7 @@ function parseGrid(doc,fi,fileId){const out=[];const dated=[];
    let d=fv(r,cD);const dm=d.match(/^(\d{1,2})[.\/-](\d{1,2})/);if(dm)d=dm[1].padStart(2,"0")+"."+dm[2].padStart(2,"0");else{const dn=val(r,cD);d=typeof dn==="number"?serialDate(dn):d.slice(0,5)}
    let addr=val(r,cA),loc=val(r,cL);if(loc!=null&&/^JUD/i.test(String(loc))&&String(loc).indexOf(",")>0){addr=loc;loc=null}
    const t=toNum(val(r,cT));let pay=String(val(r,cPay)||"").trim();if(/\bcard\b/i.test(String(val(r,cO)||"")))pay="Card la livrare";const ch=String(val(r,cCh)||"").trim().toUpperCase();
-   out.push({id:id,d:d,ch:CHN[ch]||(ch?title(ch):"–"),p:String(val(r,cP)||"").trim(),c:title(client),t:t,pay:/^feco$/i.test(pay)?"fECO":pay==="Card la livrare"?pay:(title(pay)||"–"),z:z,g:green?1:0,m:s.y+"-"+s.mo,
+   out.push({id:id,d:d,ch:CHN[ch]||(ch?title(ch):"–"),p:String(val(r,cP)||"").trim(),c:title(client),t:t,tel:String(val(r,cTel)||"").trim(),addr:String(addr||"").trim(),pay:/^feco$/i.test(pay)?"fECO":pay==="Card la livrare"?pay:(title(pay)||"–"),z:z,g:green?1:0,m:s.y+"-"+s.mo,
     f:fileId,sid:s.sh.properties.sheetId,st:s.sh.properties.title,r:r,w:w,cc:cC,_addr:addr,_jud:val(r,cJ),_loc:loc,_sk:sk,_fi:fi})}});
  return out}
 function errText(e){const c=e&&e.code,s=e&&e.status;
@@ -614,7 +666,7 @@ async function listFiles(){const C=CFG(),files=[];
  if(!files.length)throw new Error("nofiles");return files}
 const FIELDS="sheets(properties(sheetId,title),data(rowData(values(formattedValue,effectiveValue,effectiveFormat/backgroundColor))))";
 let busy=false,lastLoad=0,FNAME={};
-async function refresh(interactive){if(busy)return;busy=true;rfb.classList.add("busy");status("Se caută tabelele…");
+async function refresh(interactive){if(SRV())return srvRefresh(interactive==="force");if(busy)return;busy=true;rfb.classList.add("busy");status("Se caută tabelele…");
  try{await loadLoc();if(interactive)await getToken(true);
   const files=await listFiles();files.forEach(f=>FNAME[f[0]]=f[1]);const docs=new Array(files.length);let done=0,next=0,failed=null;
   status("Se citesc tabelele… 0/"+files.length);
@@ -631,7 +683,7 @@ async function refresh(interactive){if(busy)return;busy=true;rfb.classList.add("
  finally{busy=false;rfb.classList.remove("busy")}}
 function saveCache(){try{localStorage.setItem("harta-cache",JSON.stringify({t:Date.now(),orders:ORDERS}))}catch(e){}}
 // write "Livrat" (green row) or clear it, after checking the row still holds the same order
-async function markRows(list,val,interactive){list=list.filter(o=>!!o.s!==val&&o.f);if(!list.length)return;
+async function markRows(list,val,interactive){if(SRV())return srvMark(list,val);list=list.filter(o=>!!o.s!==val&&o.f);if(!list.length)return;
  list.forEach(o=>{o.s=val});redrawAll();status((val?"Se marchează livrate: ":"Se anulează: ")+list.length+"…");
  try{if(interactive)await getToken(true)}catch(e){list.forEach(o=>{o.s=!val});redrawAll();status(errText(e),true);return}
  const byF={};list.forEach(o=>(byF[o.f]=byF[o.f]||[]).push(o));let ok=0,moved=0,err=null;
@@ -708,9 +760,23 @@ async function api(method,url,body,again){const tok=await getToken(false);
  return r.json()}
 function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()=>{})}catch(e){}TOK=null;
  try{sessionStorage.clear();localStorage.removeItem("harta-cache");localStorage.removeItem("harta-who")}catch(e){}location.reload()}
+
+// ---------- conturi cu email + parolă (prin serverul propriu) ----------
+var APPTOK=null,APPUSER=null;
+try{const a=JSON.parse(localStorage.getItem("harta-app")||"null");if(a&&a.token){APPTOK=a.token;APPUSER=a.user}}catch(e){}
+function appSave(a){APPTOK=a?a.token:null;APPUSER=a?a.user:null;try{a?localStorage.setItem("harta-app",JSON.stringify(a)):localStorage.removeItem("harta-app")}catch(e){}}
+function appLogout(){appSave(null);try{localStorage.removeItem("harta-cache")}catch(e){}location.reload()}
+async function appLogin(email,pw){const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({email:email,password:pw})});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Nu am putut intra.");appSave({token:j.token,user:j.user});return j}
 (function(){const gate=document.getElementById("gate"),msg=document.getElementById("gmsg"),btn=document.getElementById("gbtn");
  if(CLIENT_ID.indexOf("CLIENT_ID")>=0){msg.textContent="Aplicația nu are încă cheia de login Google configurată.";btn.disabled=true;return}
  let cache=null;try{cache=JSON.parse(localStorage.getItem("harta-cache")||"null")}catch(e){}
+ const pwf=document.getElementById("pwf"),pwb=document.getElementById("pwb");
+ pwf.onsubmit=async ev=>{ev.preventDefault();const e=document.getElementById("pwe").value.trim(),w=document.getElementById("pwp").value;
+  if(!e||!w)return;pwb.disabled=true;msg.textContent="Se verifică…";msg.className="";
+  try{await appLogin(e,w);gate.remove();document.body.classList.remove("locked");document.body.classList.add("app");boot([],false)}
+  catch(err){msg.textContent=err.message;msg.className="err";pwb.disabled=false}};
+ if(APPTOK){gate.remove();document.body.classList.remove("locked");document.body.classList.add("app");boot(cache&&cache.orders||[],false);return}
  function enter(){gate.remove();document.body.classList.remove("locked");boot(cache&&cache.orders||[],!!cache)}
  initGis().catch(e=>{msg.textContent=e.message});
  if(tokenValid()){enter();return}
@@ -719,6 +785,55 @@ function logout(){try{if(TOK&&window.google)google.accounts.oauth2.revoke(TOK,()
  btn.onclick=async()=>{msg.textContent="Se deschide Google…";btn.disabled=true;
   try{await getToken(true);enter()}catch(e){msg.textContent=e.message||"Nu a mers login-ul.";btn.disabled=false}}})();
 
+
+// ---------- administrare utilizatori ----------
+(function(){const usp=document.getElementById("usp"),ulist=document.getElementById("uslist"),uf=document.getElementById("usf"),umsg=document.getElementById("usmsg");
+ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const setp=document.getElementById("setp");
+ const P=[["months","Luni vizibile",[["all","toate"],["cur2","curentă + precedentă"],["cur","doar luna curentă"]]],
+          ["scope","Comenzi",[["all","toate"],["undelivered","doar nelivrate"]]],
+          ["values","Valori",[["all","toate valorile"],["undelivered","doar cât e de livrat"],["none","fără valori"]]],
+          ["zone","Zona",[["AB","ambele"],["A","doar A"],["B","doar B"]]]];
+ const C=[["source","vede sursa comenzii"],["contact","vede telefon și adresă"],["routes","acces la planificarea rutelor"],["mark","poate bifa Livrat"]];
+ const DEF={months:"cur2",scope:"undelivered",values:"undelivered",source:false,zone:"AB",contact:true,routes:false,mark:true};
+ let EDIT=null;
+ function msg(t,err){umsg.textContent=t||"";umsg.className=err?"err":""}
+ async function adm(path,opts){const o=opts||{};const tk=await getToken(true);
+  o.headers=Object.assign({"content-type":"application/json"},o.headers||{},{Authorization:"Bearer g:"+tk});
+  const r=await fetch(path,o);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||("Eroare "+r.status));return j}
+ const lbl=(p,k,v,txt,type)=>'<label class="'+((type==="radio"?p[k]===v:!!p[k])?"on":"")+'"><input type="'+type+'" name="'+k+'" value="'+v+'"'+((type==="radio"?p[k]===v:!!p[k])?" checked":"")+'><span>'+txt+'</span></label>';
+ function form(email,u){EDIT=email||null;const p=Object.assign({},DEF,(u&&u.perms)||{});
+  uf.innerHTML='<h4>'+(email?"Modifică "+esc(email):"User nou")+'</h4>'+
+   '<input id="ufn" type="text" placeholder="Nume (ex. Sofer zona A)" value="'+esc((u&&u.name)||"")+'">'+
+   (email?'':'<input id="ufe" type="email" placeholder="Email" autocomplete="off">')+
+   '<input id="ufp" type="password" placeholder="'+(email?"Parolă nouă (lasă gol ca să rămână)":"Parolă")+'" autocomplete="new-password">'+
+   P.map(g=>'<div class="pg" data-k="'+g[0]+'"><span>'+g[1]+'</span>'+g[2].map(o=>lbl(p,g[0],o[0],o[1],"radio")).join("")+'</div>').join("")+
+   '<div class="pg"><span>Poate</span>'+C.map(c=>lbl(p,c[0],"1",c[1],"checkbox")).join("")+'</div>'+
+   '<div class="srow"><button id="ufs">'+(email?"Salvează":"Creează userul")+'</button><button id="ufc">Renunță</button></div>';
+  uf.querySelectorAll("input").forEach(i=>i.onchange=()=>{const g=i.closest(".pg");if(!g)return;
+   if(i.type==="radio")g.querySelectorAll("label").forEach(l=>l.classList.toggle("on",l.contains(i)));else i.closest("label").classList.toggle("on",i.checked)});
+  document.getElementById("ufc").onclick=()=>{uf.innerHTML="";EDIT=null;add.hidden=false;msg("")};
+  document.getElementById("ufs").onclick=save}
+ async function save(){const perms={};P.forEach(g=>{const s=uf.querySelector('.pg[data-k="'+g[0]+'"] input:checked');perms[g[0]]=s?s.value:DEF[g[0]]});
+  C.forEach(c=>{const s=uf.querySelector('input[name="'+c[0]+'"]');perms[c[0]]=!!(s&&s.checked)});
+  const body={email:EDIT||(document.getElementById("ufe")||{}).value,name:(document.getElementById("ufn")||{}).value,perms:perms};
+  const pw=(document.getElementById("ufp")||{}).value;if(pw)body.password=pw;
+  msg("Se salvează…");try{await adm("/api/users",{method:"POST",body:JSON.stringify(body)});uf.innerHTML="";EDIT=null;add.hidden=false;msg("Salvat.");load()}catch(e){msg(e.message,true)}}
+ const sum=p=>[{all:"toate lunile",cur2:"2 luni",cur:"luna curentă"}[p.months],{all:"toate comenzile",undelivered:"doar nelivrate"}[p.scope],
+   {all:"valori complete",undelivered:"doar de livrat",none:"fără valori"}[p.values],p.zone==="AB"?"zona A+B":"zona "+p.zone,
+   p.source?"cu sursă":null,p.contact?"cu telefon":null,p.routes?"cu rute":null,p.mark?null:"doar citire"].filter(Boolean).join(" · ");
+ const add=document.createElement("button");add.id="usadd";add.textContent="+ Adaugă user";add.onclick=()=>{add.hidden=true;form(null,null)};
+ async function load(){ulist.textContent="Se încarcă…";try{const j=await adm("/api/users");
+   ulist.innerHTML=j.users.length?j.users.map(u=>'<div class="ur"><b>'+esc(u.name||u.email)+'</b><small>'+esc(u.email)+' · '+esc(sum(u.perms))+'</small><button class="ed" data-e="'+esc(u.email)+'">Modifică</button><button class="del" data-e="'+esc(u.email)+'">Șterge</button></div>').join(""):'<p class="pe">Niciun user cu parolă încă.</p>';
+   ulist.appendChild(add);add.hidden=false;
+   ulist.querySelectorAll(".ed").forEach(b=>b.onclick=()=>{add.hidden=true;form(b.dataset.e,j.users.find(x=>x.email===b.dataset.e))});
+   ulist.querySelectorAll(".del").forEach(b=>b.onclick=async()=>{if(!confirm("Ștergi userul "+b.dataset.e+"? Nu va mai putea intra."))return;
+    msg("Se șterge…");try{await adm("/api/users?email="+encodeURIComponent(b.dataset.e),{method:"DELETE"});msg("Șters.");load()}catch(e){msg(e.message,true)}})}
+  catch(e){ulist.textContent="";msg(e.message,true)}}
+ document.getElementById("susb").onclick=()=>{setp.hidden=true;usp.hidden=false;uf.innerHTML="";msg("");load()};
+ document.getElementById("usx").onclick=()=>{usp.hidden=true};
+ const ao=document.getElementById("appout");if(ao)ao.onclick=()=>{if(confirm("Ieși din cont?"))appLogout()};
+})();
 // ---------- instalare pe telefon (PWA) ----------
 (function(){var DEFP=null,bar=document.getElementById("instb"),txt=bar.querySelector(".t"),go=bar.querySelector(".go"),x=bar.querySelector(".x"),si=document.getElementById("sinst");
  var UA=navigator.userAgent||"";var isIOS=/iPad|iPhone|iPod/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1);

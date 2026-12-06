@@ -1,0 +1,14 @@
+[build]
+  publish = "public"
+  command = "echo no build"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  included_files = ["netlify/functions/lib/loc.json", "public/loc.json"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
