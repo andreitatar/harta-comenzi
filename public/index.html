@@ -786,7 +786,8 @@ async function appLogin(email,pw){const r=await fetch("/api/login",{method:"POST
  if(APPTOK){gate.remove();document.body.classList.remove("locked");document.body.classList.add("app");boot(cache&&cache.orders||[],false);return}
  function enter(){gate.remove();document.body.classList.remove("locked");boot(cache&&cache.orders||[],!!cache)}
  initGis().catch(e=>{msg.textContent=e.message});
- if(tokenValid()){enter();return}
+ if(tokenValid()&&String(WHO||"").toLowerCase().trim()===GOD){enter();return}
+ if(tokenValid()){godOut()}
  let who="";try{who=localStorage.getItem("harta-who")||""}catch(e){}
  btn.textContent="GodModeON";
  btn.onclick=async()=>{msg.textContent="Se deschide Google…";btn.disabled=true;
